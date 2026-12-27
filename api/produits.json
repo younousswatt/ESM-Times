@@ -1,4 +1,4 @@
-  {"nom": "Sandwich viande hachée grand", "categorie": "Pains", "prix": 700},
+[  {"nom": "Sandwich viande hachée grand", "categorie": "Pains", "prix": 700},
   {"nom": "Sandwich viande hachée petit", "categorie": "Pains", "prix": 500},
   {"nom": "Sandwich foie grand", "categorie": "Pains", "prix": 700},
   {"nom": "Sandwich foie petit", "categorie": "Pains", "prix": 500},
@@ -13,3 +13,4 @@
   {"nom": "Ikram", "categorie": "Biscuits", "prix": 200},
   {"nom": "Bonbons", "categorie": "Douceurs", "prix": 25},
   {"nom": "Chewing-gums", "categorie": "Douceurs", "prix": 25}
+]
