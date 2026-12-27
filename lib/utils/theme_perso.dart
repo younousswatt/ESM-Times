@@ -1,6 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 abstract class ThemePerso {
+  static final ValueNotifier<ThemeMode> modeSelection = ValueNotifier(
+    ThemeMode.system,
+  );
+
+  static void basculerMode(Brightness luminositeActuelle) {
+    modeSelection.value = luminositeActuelle == Brightness.dark
+        ? ThemeMode.light
+        : ThemeMode.dark;
+  }
+
   static final ThemeData modeClair = ThemeData(
     colorScheme: ColorScheme.fromSeed(
       brightness: Brightness.light,
@@ -8,15 +18,20 @@ abstract class ThemePerso {
       primary: const Color(0xFF123C2A),
       secondary: const Color(0xFFDCEB9B),
       tertiary: const Color(0xFFDCEADB),
-      surface: const Color(0xFFFAF6ED),
+      surface: Colors.white,
       error: Colors.red,
     ),
+    scaffoldBackgroundColor: Colors.white,
     useMaterial3: true,
     appBarTheme: const AppBarTheme(
-      backgroundColor: Color(0xFFFAF6ED),
+      backgroundColor: Colors.white,
       foregroundColor: Color(0xFF123C2A),
       scrolledUnderElevation: 0,
       centerTitle: false,
+    ),
+    navigationBarTheme: const NavigationBarThemeData(
+      backgroundColor: Colors.white,
+      indicatorColor: Color(0xFFDCEADB),
     ),
   );
 
@@ -28,15 +43,20 @@ abstract class ThemePerso {
       onPrimary: const Color(0xFF123C2A),
       secondary: const Color(0xFFDCEADB),
       tertiary: const Color(0xFFF1E7D7),
-      surface: const Color(0xFF0F1A14),
+      surface: Colors.black,
       error: Colors.red,
     ),
+    scaffoldBackgroundColor: Colors.black,
     useMaterial3: true,
     appBarTheme: const AppBarTheme(
-      backgroundColor: Color(0xFF0F1A14),
+      backgroundColor: Colors.black,
       foregroundColor: Color(0xFFDCEB9B),
       scrolledUnderElevation: 0,
       centerTitle: false,
+    ),
+    navigationBarTheme: const NavigationBarThemeData(
+      backgroundColor: Colors.black,
+      indicatorColor: Color(0xFF123C2A),
     ),
   );
 }

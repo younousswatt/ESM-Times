@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 class PageAccueil extends StatefulWidget {
-  const PageAccueil({super.key});
+  const new({super.key});
 
   @override
   State<PageAccueil> createState() => _PageAccueilState();
