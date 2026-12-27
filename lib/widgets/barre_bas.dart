@@ -20,9 +20,9 @@ class BarreBas extends StatelessWidget {
           Navigator.pushNamedAndRemoveUntil(
               context, Routeur.routeAccueil, (r) => false);
         } else if (i != index) {
-          // Ouverture du panier ou du profil
+          // Ouverture 
           await Navigator.pushNamed(
-              context, i == 1 ? Routeur.routePanier : Routeur.routeProfil);
+              context, i == 1 ? Routeur.routeOffres : Routeur.routeProfil);
           // Actualisation après le retour
           apresRetour?.call();
         }
