@@ -1,6 +1,8 @@
-import 'package:app_boutique_api/components/drawer_perso.dart';
-import 'package:app_boutique_api/services/api_service.dart';
+import 'package:esmtimes/components/drawer_perso.dart';
+import 'package:esmtimes/services/api_service.dart';
+import 'package:esmtimes/widgets/titre_logo.dart';
 import 'package:material_ui/material_ui.dart';
+
 
 class PageAccueil extends StatefulWidget {
   const PageAccueil({super.key});
@@ -43,7 +45,9 @@ class _PageAccueilState extends State<PageAccueil> {
   Widget build(BuildContext context) {
     return Scaffold(
       endDrawer: DrawerPerso(),
-      appBar: AppBar(title: const Text('Page d\'accueil')),
+      appBar: AppBar(
+        title: const TitreLogo(),
+      ),
       body: Center(
         child: _isLoading
             ? const CircularProgressIndicator()
@@ -63,20 +67,20 @@ class _PageAccueilState extends State<PageAccueil> {
                       );
                     },
                     leading: Hero(
-                      tag: "${utilisateur['id']}",
+                      tag: '${utilisateur['id']}',
                       child: CircleAvatar(
                         backgroundImage: NetworkImage(
-                          // Image générée par une api d'avatars aléatoires
+                          // Image générée par une API d'avatars aléatoires
                           'https://api.dicebear.com/9.x/avataaars/png?seed=${utilisateur['id']}',
-                        ), // NetworkImage
-                      ), // CircleAvatar
-                    ), // Hero
+                        ),
+                      ),
+                    ),
                     title: Text(utilisateur['name'] ?? 'Nom inconnu'),
                     subtitle: Text(utilisateur['email'] ?? 'Email inconnu'),
-                  ); // ListTile
+                  );
                 },
-              ), // ListView.builder
-      ), // Center
-    ); // Scaffold
+              ),
+      ),
+    );
   }
 }

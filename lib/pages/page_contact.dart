@@ -1,4 +1,5 @@
-import 'package:app_boutique_api/components/drawer_perso.dart';
+import 'package:esmtimes/components/drawer_perso.dart';
+import 'package:esmtimes/widgets/titre_logo.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PageContact extends StatefulWidget {
@@ -14,7 +15,7 @@ class _PageContactState extends State<PageContact> {
     return Scaffold(
       endDrawer: DrawerPerso(),
       appBar: AppBar(
-        title: const Text("Nous contacter"),
+        title: const TitreLogo(),
       ),
       body: const Center(
         child: Text(

@@ -1,5 +1,5 @@
-import 'package:app_boutique_api/utils/routeur.dart';
-import 'package:app_boutique_api/utils/theme_perso.dart';
+import 'package:esmtimes/utils/routeur.dart';
+import 'package:esmtimes/utils/theme_perso.dart';
 import 'package:material_ui/material_ui.dart';
 void main(){
   runApp(const MonApplicationBoutique());
@@ -27,7 +27,7 @@ class MonApplicationBoutique extends StatelessWidget {
       //desactiver le mode debug
       debugShowCheckedModeBanner: false,
       //theme de l'application (clair ou sombre ou suivant le systeme)
-      themeMode: ThemeMode.system,
+      themeMode: ThemeMode.light,
       //mode theme clair
       theme: ThemePerso.modeClair,
       //mode theme sombre

@@ -1,6 +1,6 @@
-import 'package:app_boutique_api/pages/page_accueil.dart';
-import 'package:app_boutique_api/pages/page_contact.dart';
-import 'package:app_boutique_api/pages/page_produit.dart';
+import 'package:esmtimes/pages/page_accueil.dart';
+import 'package:esmtimes/pages/page_contact.dart';
+import 'package:esmtimes/pages/page_produit.dart';
 
 abstract class Routeur {
   static const routeAccueil = '/page-accueil';
@@ -12,4 +12,4 @@ abstract class Routeur {
     routeContact: (context) => const PageContact(),
     routeProduits: (context) => const PageProduit(),
   };
-}
+} 
