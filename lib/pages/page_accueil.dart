@@ -6,22 +6,21 @@ import 'package:esmtimes/utils/routeur.dart';
 import 'package:esmtimes/widgets/titre_logo.dart';
 import 'package:esmtimes/widgets/barre_bas.dart';
 
+const vert = Color(0xFF123C2A); // notre vert principal
+
 class PageAccueil extends StatefulWidget {
   const PageAccueil({super.key});
-
   @override
   State<PageAccueil> createState() => _PageAccueilState();
 }
 
 class _PageAccueilState extends State<PageAccueil> {
-  List produits = []; // la liste des produits, vide au début
-  String choix = 'Tous'; // la catégorie choisie
+  List produits = []; // vide au début
 
-  // Exécuté une seule fois, à l'ouverture de la page
   @override
   void initState() {
     super.initState();
-    chargerProduits();
+    chargerProduits(); // à l'ouverture de la page
   }
 
   // Lire les produits sur GitHub
@@ -29,116 +28,147 @@ class _PageAccueilState extends State<PageAccueil> {
     final data = await ApiServices().fetchData(
         'https://raw.githubusercontent.com/younousswatt/ESM-Times/main/api/produits.json');
     if (data is List) {
-      setState(() {
-        produits = data; // on redessine avec les produits
-      });
+      setState(() => produits = data);
     }
   }
 
-  // Dessine la page
+  // La bannière : texte à gauche, photo à droite
+  Widget banniere() {
+    return Container(
+      height: 160,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+          color: vert, borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text('PAUSE DE 10 H',
+                      style: TextStyle(color: Color(0xFFDCEB9B))),
+                  Text('Moins de file,\nplus de pause.',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ),
+          ),
+          Image.asset('assets/images/sandwich_viande.jpeg',
+              width: 140, height: 160, fit: BoxFit.cover),
+        ],
+      ),
+    );
+  }
+
+  // Une carte produit
+  Widget carte(p) {
+    return Card(
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Image.asset('assets/images/${p['image']}',
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (c, e, s) =>
+                    const Center(child: Icon(Icons.fastfood))),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+            child: Text(p['nom'],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    color: vert, fontWeight: FontWeight.bold)),
+          ),
+          Row(
+            children: [
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('${p['prix']} F CFA',
+                    style: const TextStyle(color: vert)),
+              ),
+              IconButton(
+                icon: const Icon(Icons.add_circle, color: vert),
+                onPressed: () => setState(
+                    () => panier.add(Map<String, dynamic>.from(p))),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Les catégories, sans doublons
-    final categories = {
-      'Tous', 
-      for (final p in produits) p['categorie']};
-    // Les produits de la catégorie choisie
-    final visibles =
-        produits.where((p) => choix == 'Tous' || p['categorie'] == choix);
-
     return Scaffold(
-      endDrawer: DrawerPerso(), // menu à droite
-      // Barre du haut
+      endDrawer: DrawerPerso(),
       appBar: AppBar(
-        title: const TitreLogo(), // logo et nom
+        title: const TitreLogo(),
         actions: [
-          // Icône profil
           IconButton(
             icon: const Icon(Icons.person),
             onPressed: () =>
                 Navigator.pushNamed(context, Routeur.routeProfil),
           ),
-          const EndDrawerButton(), // icône du menu
+          const EndDrawerButton(),
         ],
       ),
-      bottomNavigationBar: const BarreBas(index: 0), // barre du bas
-      // Bouton du panier avec le nombre d'articles
+      bottomNavigationBar: const BarreBas(index: 0),
       floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: vert,
+        foregroundColor: Colors.white,
         icon: const Icon(Icons.shopping_cart),
         label: Text('${panier.length}'),
         onPressed: () async {
-          await Navigator.pushNamed(
-            context, 
-            Routeur.routePanier);
-          setState(() {}); // actualiser le compteur au retour
+          await Navigator.pushNamed(context, Routeur.routePanier);
+          setState(() {});
         },
       ),
-      // Le contenu, qu'on peut faire défiler
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
         children: [
-          // La bannière verte
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: const Color(0xFF123C2A),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: const Text(
-              'PAUSE DE 10 H\nMoins de file,\nplus de pause.',
+          banniere(),
+          const SizedBox(height: 16),
+          const Text('Les favoris',
               style: TextStyle(
-                color: Colors.white, 
-              fontSize: 22),
-            ),
-          ),
-          const SizedBox(height: 16), // un espace
-
-          const Text(
-            'À la carte', 
-          style: TextStyle(fontSize: 22)),
+                  color: vert, fontSize: 24, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
 
-          // Les boutons des catégories
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final c in categories)
-                ChoiceChip(
-                  label: Text('$c'),
-                  selected: choix == c,
-                  onSelected: (_) => setState(() => choix = '$c'),
-                ),
-            ],
+          // Seulement les 4 premiers produits
+          GridView.extent(
+            maxCrossAxisExtent: 200,
+            childAspectRatio: 0.8,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            children: [for (final p in produits.take(4)) carte(p)],
           ),
           const SizedBox(height: 12),
 
-          // Une boîte pour chaque produit
-          for (final p in visibles)
-            Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFFDCEADB)),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: ListTile(
-                leading: const Icon(Icons.fastfood),
-                title: Text(p['nom']),
-                subtitle: Text('${p['prix']} F CFA'),
-                // Ajouter au panier
-                trailing: IconButton(
-                  icon: const Icon(Icons.add_shopping_cart),
-                  onPressed: () => setState(
-                      () => panier.add(Map<String, dynamic>.from(p))),
-                ),
-              ),
-            ),
+          // Bouton vers toute la carte
+          FilledButton(
+            onPressed: () =>
+                Navigator.pushNamed(context, Routeur.routeOffres),
+            child: const Text('Voir toute la carte'),
+          ),
+          const SizedBox(height: 12),
 
           // Le message du bas
           Container(
             padding: const EdgeInsets.all(12),
-            color: const Color(0xFFF1E7D7),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1E7D7),
+              borderRadius: BorderRadius.circular(12),
+            ),
             child: const Text('Retrait express au comptoir de la cafétéria'),
           ),
         ],
