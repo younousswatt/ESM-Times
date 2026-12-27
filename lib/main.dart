@@ -11,20 +11,19 @@ class ESMTimes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: "ESM'Times",
-      //route initiale
-      initialRoute: Routeur.routeAccueil,
-      //Toutes les routes de l'application
-      routes: Routeur.routes,
-      //desactiver le mode debug
-      debugShowCheckedModeBanner: false,
-      //theme de l'application (clair ou sombre ou suivant le systeme)
-      themeMode: ThemeMode.light,
-      //mode theme clair
-      theme: ThemePerso.modeClair,
-      //mode theme sombre
-      darkTheme: ThemePerso.modeSombre,
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemePerso.modeSelection,
+      builder: (context, themeMode, _) {
+        return MaterialApp(
+          title: "ESM'Times",
+          initialRoute: Routeur.routeAccueil,
+          routes: Routeur.routes,
+          debugShowCheckedModeBanner: false,
+          themeMode: themeMode,
+          theme: ThemePerso.modeClair,
+          darkTheme: ThemePerso.modeSombre,
+        );
+      },
     );
   }
 }
