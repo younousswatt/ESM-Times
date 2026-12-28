@@ -61,6 +61,21 @@ class _PageAccueilState extends State<PageAccueil> {
     if (mounted) setState(() {});
   }
 
+  // Le style gras vert, écrit une seule fois
+  TextStyle? _gras(TextStyle? base) => base?.copyWith(
+    color: Theme.of(context).colorScheme.primary,
+    fontWeight: FontWeight.w800,
+  );
+
+  // Une photo, avec une icône si elle manque
+  Widget _photo(String nom) => Image.asset(
+    'assets/images/$nom',
+    width: double.infinity,
+    height: double.infinity,
+    fit: BoxFit.cover,
+    errorBuilder: (_, _, _) => const Center(child: Icon(Icons.restaurant)),
+  );
+
   Widget _banniere() {
     final colors = Theme.of(context).colorScheme;
     final textes = Theme.of(context).textTheme;
@@ -111,10 +126,7 @@ class _PageAccueilState extends State<PageAccueil> {
           ),
           Expanded(
             flex: 2,
-            child: Image.asset(
-              'assets/images/sandwich_viande.jpeg',
-              fit: BoxFit.cover,
-            ),
+            child: _photo('sandwich_viande.jpeg'),
           ),
         ],
       ),
@@ -138,13 +150,7 @@ class _PageAccueilState extends State<PageAccueil> {
             aspectRatio: 4 / 3,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(17),
-              child: Image.asset(
-                'assets/images/${produit['image']}',
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) =>
-                    const Center(child: Icon(Icons.restaurant)),
-              ),
+              child: _photo(produit['image'] as String),
             ),
           ),
           const SizedBox(height: 8),
@@ -152,10 +158,7 @@ class _PageAccueilState extends State<PageAccueil> {
             produit['nom'] as String,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: textes.titleSmall?.copyWith(
-              color: colors.primary,
-              fontWeight: FontWeight.w800,
-            ),
+            style: _gras(textes.titleSmall),
           ),
           Text(
             _vedettes[produit['nom']]!,
@@ -169,10 +172,7 @@ class _PageAccueilState extends State<PageAccueil> {
               Expanded(
                 child: Text(
                   '${produit['prix']} F CFA',
-                  style: textes.labelLarge?.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: _gras(textes.labelLarge),
                 ),
               ),
               IconButton.filledTonal(
@@ -190,8 +190,6 @@ class _PageAccueilState extends State<PageAccueil> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -205,10 +203,7 @@ class _PageAccueilState extends State<PageAccueil> {
                   const SizedBox(height: 24),
                   Text(
                     'À la carte',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: _gras(Theme.of(context).textTheme.headlineSmall),
                   ),
                   const SizedBox(height: 14),
                   if (_chargement)
