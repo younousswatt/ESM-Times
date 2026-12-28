@@ -1,0 +1,29 @@
+enum Role { etudiant, restaurateur }
+
+class Utilisateur {
+  const Utilisateur({
+    required this.id,
+    required this.nom,
+    required this.email,
+    required this.role,
+  });
+
+  factory Utilisateur.depuisDonnees(String id, Map<String, dynamic> donnees) {
+    return Utilisateur(
+      id: id,
+      nom: donnees['nom'] as String? ?? '',
+      email: donnees['email'] as String? ?? '',
+      // Un rôle absent ou inconnu ne donne aucun droit particulier.
+      role: donnees['role'] == Role.restaurateur.name
+          ? Role.restaurateur
+          : Role.etudiant,
+    );
+  }
+
+  final String id;
+  final String nom;
+  final String email;
+  final Role role;
+
+  bool get estRestaurateur => role == Role.restaurateur;
+}
