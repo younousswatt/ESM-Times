@@ -1,7 +1,14 @@
+import 'package:esmtimes/firebase_options.dart';
 import 'package:esmtimes/utils/routeur.dart';
 import 'package:esmtimes/utils/theme_perso.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
-void main(){
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   runApp(const ESMTimes());
 }
 class ESMTimes extends StatelessWidget {

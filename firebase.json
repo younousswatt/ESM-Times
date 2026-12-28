@@ -1,5 +1,25 @@
 {
   "firestore": {
     "rules": "firestore.rules"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "esm-times",
+          "appId": "1:528559214246:android:25c4cc9a053d86c49fae67",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "esm-times",
+          "configurations": {
+            "android": "1:528559214246:android:25c4cc9a053d86c49fae67",
+            "web": "1:528559214246:web:e4677258efb3c3f79fae67"
+          }
+        }
+      }
+    }
   }
 }
