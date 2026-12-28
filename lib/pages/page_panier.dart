@@ -1,0 +1,70 @@
+import 'package:esmtimes/models/panier.dart';
+import 'package:esmtimes/services/commande_service.dart';
+import 'package:esmtimes/utils/routeur.dart';
+import 'package:material_ui/material_ui.dart';
+
+class PagePanier extends StatefulWidget {
+  const PagePanier({super.key});
+
+  @override
+  State<PagePanier> createState() => _PagePanierState();
+}
+
+class _PagePanierState extends State<PagePanier> {
+  // Valider la commande, vider le panier, puis ouvrir le suivi
+  void _commander(ModePaiement mode) {
+    CommandeService.valider(
+      offre: 'Ma commande',
+      articles: panier.map((p) => p['nom']).join(', '),
+      prix: '${total()} F CFA',
+      modePaiement: mode,
+    );
+    panier.clear();
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      Routeur.routeSuivi,
+      (route) => false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Mon panier')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (panier.isEmpty) const Center(child: Text('Ton panier est vide')),
+
+          // Les produits du panier
+          for (int i = 0; i < panier.length; i++)
+            ListTile(
+              title: Text(panier[i]['nom']),
+              subtitle: Text('${panier[i]['prix']} F CFA'),
+              trailing: IconButton(
+                icon: const Icon(Icons.delete),
+                onPressed: () => setState(() => panier.removeAt(i)),
+              ),
+            ),
+
+          // Le total et les moyens de paiement
+          if (panier.isNotEmpty) ...[
+            const Divider(),
+            Text('Total : ${total()} F CFA',
+                style: const TextStyle(fontSize: 20)),
+            const SizedBox(height: 16),
+            const Text('Choisis ton paiement'),
+            for (final mode in ModePaiement.values)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: FilledButton(
+                  onPressed: () => _commander(mode),
+                  child: Text(mode.libelle),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
