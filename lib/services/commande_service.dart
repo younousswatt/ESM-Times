@@ -68,6 +68,14 @@ class CommandeService {
             _lire(resultat)..sort((a, b) => b.creeLe.compareTo(a.creeLe)),
       );
 
+  /// Les 200 dernières commandes de tous les étudiants, en temps réel.
+  /// Les règles Firestore réservent cette lecture au restaurateur.
+  Stream<List<Commande>> commandesRecues() => _commandes
+      .orderBy('creeLe', descending: true)
+      .limit(200)
+      .snapshots()
+      .map(_lire);
+
   List<Commande> _lire(QuerySnapshot<Map<String, dynamic>> resultat) => [
     for (final document in resultat.docs)
       Commande.depuisDonnees(document.id, document.data()),
