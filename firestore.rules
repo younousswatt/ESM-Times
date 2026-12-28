@@ -1,0 +1,79 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function estConnecte() {
+      return request.auth != null;
+    }
+
+    function profil() {
+      return get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data;
+    }
+
+    function estRestaurateur() {
+      return estConnecte() && profil().role == 'restaurateur';
+    }
+
+    // Le rôle « restaurateur » s'attribue uniquement depuis la console Firebase.
+    match /utilisateurs/{uid} {
+      allow get: if estConnecte() && request.auth.uid == uid;
+      allow create: if estConnecte()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nom', 'email', 'role', 'creeLe'])
+        && request.resource.data.nom is string
+        && request.resource.data.nom.size() > 0
+        && request.resource.data.nom.size() <= 80
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'etudiant'
+        && request.resource.data.creeLe == request.time;
+      allow list, update, delete: if false;
+    }
+
+    match /commandes/{identifiant} {
+      allow read: if estConnecte()
+        && (resource.data.identifiantEtudiant == request.auth.uid || estRestaurateur());
+      allow create: if estConnecte() && commandeValide(request.resource.data);
+      allow update: if estRestaurateur()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['statutCommande', 'misAJourLe'])
+        && request.resource.data.misAJourLe == request.time
+        && transitionValide(resource.data.statutCommande, request.resource.data.statutCommande);
+      allow delete: if false;
+    }
+
+    function commandeValide(c) {
+      return c.keys().hasOnly([
+          'reference', 'identifiantEtudiant', 'nomEtudiant', 'titreOffre',
+          'articles', 'montantTotalXof', 'moyenPaiement', 'statutPaiement',
+          'statutCommande', 'creeLe', 'misAJourLe'
+        ])
+        && c.identifiantEtudiant == request.auth.uid
+        && c.nomEtudiant == profil().nom
+        && c.reference is string && c.reference.matches('^ESM-[0-9A-Z]{4,8}$')
+        && c.titreOffre is string && c.titreOffre.size() <= 100
+        && c.articles is string && c.articles.size() <= 1000
+        && c.montantTotalXof is int && c.montantTotalXof > 0
+        && paiementInitialValide(c)
+        && c.creeLe == request.time
+        && c.misAJourLe == request.time;
+    }
+
+    // Un paiement mobile reste en attente : le client ne peut pas se déclarer payé.
+    function paiementInitialValide(c) {
+      return (c.moyenPaiement == 'SUR_PLACE'
+          && c.statutPaiement == 'A_REGLER_SUR_PLACE'
+          && c.statutCommande == 'CONFIRMEE')
+        || (c.moyenPaiement in ['WAVE', 'ORANGE_MONEY']
+          && c.statutPaiement == 'EN_ATTENTE'
+          && c.statutCommande == 'ATTENTE_PAIEMENT');
+    }
+
+    function transitionValide(avant, apres) {
+      return (avant == 'ATTENTE_PAIEMENT' && apres == 'ANNULEE')
+        || (avant == 'CONFIRMEE' && apres in ['EN_PREPARATION', 'ANNULEE'])
+        || (avant == 'EN_PREPARATION' && apres in ['PRETE', 'ANNULEE'])
+        || (avant == 'PRETE' && apres == 'RECUPEREE');
+    }
+  }
+}
