@@ -1,7 +1,8 @@
 import 'package:esmtimes/components/en_tete_marque.dart';
 import 'package:esmtimes/components/navbar.dart';
-import 'package:esmtimes/services/commande_service.dart';
-import 'package:esmtimes/utils/routeur.dart';
+import 'package:esmtimes/components/passer_commande.dart';
+import 'package:esmtimes/models/commande.dart';
+import 'package:esmtimes/utils/formats.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PageOffres extends StatefulWidget {
@@ -17,7 +18,7 @@ class _PageOffresState extends State<PageOffres> {
       id: 'pause-complete',
       titre: 'Pause complète',
       details: 'Sandwich poulet + jus de bissap',
-      prix: '1 800 F CFA',
+      prixXof: 1800,
       ancienPrix: '2 300 F CFA',
       categorie: 'Matin',
       economie: '− 500 F',
@@ -27,7 +28,7 @@ class _PageOffresState extends State<PageOffres> {
       id: 'duo-gourmand',
       titre: 'Duo gourmand',
       details: 'Croissant beurre + jus de bissap',
-      prix: '1 100 F CFA',
+      prixXof: 1100,
       ancienPrix: '1 400 F CFA',
       categorie: 'Matin',
       economie: '− 300 F',
@@ -37,7 +38,7 @@ class _PageOffresState extends State<PageOffres> {
       id: 'pause-salee',
       titre: 'Pause salée',
       details: 'Sandwich viande + pain au chocolat',
-      prix: '1 100 F CFA',
+      prixXof: 1100,
       ancienPrix: '1 400 F CFA',
       categorie: 'Midi',
       economie: '− 300 F',
@@ -58,13 +59,13 @@ class _PageOffresState extends State<PageOffres> {
     );
     if (modePaiement == null || !mounted) return;
 
-    CommandeService.valider(
+    await passerCommande(
+      context,
       offre: offre.titre,
       articles: offre.details,
-      prix: offre.prix,
+      montantXof: offre.prixXof,
       modePaiement: modePaiement,
     );
-    Navigator.pushReplacementNamed(context, Routeur.routeSuivi);
   }
 
   @override
@@ -675,7 +676,7 @@ class _Offre {
     required this.id,
     required this.titre,
     required this.details,
-    required this.prix,
+    required this.prixXof,
     required this.ancienPrix,
     required this.categorie,
     required this.economie,
@@ -685,9 +686,11 @@ class _Offre {
   final String id;
   final String titre;
   final String details;
-  final String prix;
+  final int prixXof;
   final String ancienPrix;
   final String categorie;
   final String economie;
   final IconData icon;
+
+  String get prix => Formats.xof(prixXof);
 }

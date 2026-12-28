@@ -96,8 +96,9 @@ class AuthService {
   }
 
   Future<void> deconnexion() async {
-    await _auth.signOut();
+    // Les pages quittent l'écran avant que Firestore ne leur ferme l'accès.
     utilisateur.value = null;
+    await _auth.signOut();
   }
 
   Future<Utilisateur> _chargerProfil(String id) async {

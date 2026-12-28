@@ -1,51 +1,104 @@
-import 'package:flutter/foundation.dart';
+import 'dart:math';
 
-enum ModePaiement { wave, orangeMoney, surPlace }
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:esmtimes/models/commande.dart';
+import 'package:esmtimes/models/utilisateur.dart';
 
-extension ModePaiementLabel on ModePaiement {
-  String get libelle => switch (this) {
-    ModePaiement.wave => 'Wave',
-    ModePaiement.orangeMoney => 'Orange Money',
-    ModePaiement.surPlace => 'Sur place',
-  };
+/// Erreur de commande dont le message peut être affiché tel quel.
+class ErreurCommande implements Exception {
+  const ErreurCommande(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
 }
 
-class Commande {
-  const Commande({
-    required this.numero,
-    required this.offre,
-    required this.articles,
-    required this.prix,
-    required this.modePaiement,
-  });
+class CommandeService {
+  CommandeService({FirebaseFirestore? firestore})
+    : _firestore = firestore ?? FirebaseFirestore.instance;
 
-  final String numero;
-  final String offre;
-  final String articles;
-  final String prix;
-  final ModePaiement modePaiement;
+  /// Instance partagée par l'application, remplaçable dans les tests.
+  static CommandeService instance = CommandeService();
 
-  bool get paiementMobile => modePaiement != ModePaiement.surPlace;
-}
+  final FirebaseFirestore _firestore;
 
-abstract class CommandeService {
-  static final ValueNotifier<Commande?> commandeEnCours = ValueNotifier(null);
-  static int _prochainNumero = 1032;
+  CollectionReference<Map<String, dynamic>> get _commandes =>
+      _firestore.collection('commandes');
 
-  static Commande valider({
+  /// Enregistre la commande de [etudiant] et renvoie sa référence.
+  Future<String> valider({
+    required Utilisateur etudiant,
     required String offre,
     required String articles,
-    required String prix,
+    required int montantXof,
     required ModePaiement modePaiement,
-  }) {
-    final commande = Commande(
-      numero: 'ESM-${_prochainNumero++}',
-      offre: offre,
-      articles: articles,
-      prix: prix,
-      modePaiement: modePaiement,
-    );
-    commandeEnCours.value = commande;
-    return commande;
+  }) async {
+    final reference = _nouvelleReference();
+    final surPlace = modePaiement == ModePaiement.surPlace;
+    final statut = surPlace
+        ? StatutCommande.confirmee
+        : StatutCommande.attentePaiement;
+
+    await _executer((transaction) async {
+      transaction.set(_commandes.doc(), {
+        'reference': reference,
+        'identifiantEtudiant': etudiant.id,
+        'nomEtudiant': etudiant.nom,
+        'titreOffre': offre,
+        'articles': articles,
+        'montantTotalXof': montantXof,
+        'moyenPaiement': modePaiement.code,
+        'statutPaiement': surPlace ? 'A_REGLER_SUR_PLACE' : 'EN_ATTENTE',
+        'statutCommande': statut.code,
+        'creeLe': FieldValue.serverTimestamp(),
+        'misAJourLe': FieldValue.serverTimestamp(),
+      });
+    });
+    return reference;
+  }
+
+  /// Commandes de l'étudiant en temps réel, la plus récente en premier.
+  Stream<List<Commande>> commandesDe(String identifiantEtudiant) => _commandes
+      .where('identifiantEtudiant', isEqualTo: identifiantEtudiant)
+      .snapshots()
+      // Trier ici évite d'avoir à créer un index composé dans Firestore.
+      .map(
+        (resultat) =>
+            _lire(resultat)..sort((a, b) => b.creeLe.compareTo(a.creeLe)),
+      );
+
+  List<Commande> _lire(QuerySnapshot<Map<String, dynamic>> resultat) => [
+    for (final document in resultat.docs)
+      Commande.depuisDonnees(document.id, document.data()),
+  ];
+
+  /// Une transaction échoue hors ligne, alors qu'une écriture simple serait
+  /// mise en attente et partirait plus tard, à l'insu de l'utilisateur.
+  Future<void> _executer(Future<void> Function(Transaction) action) async {
+    try {
+      await _firestore.runTransaction(
+        action,
+        timeout: const Duration(seconds: 15),
+      );
+    } on FirebaseException catch (e) {
+      throw ErreurCommande(switch (e.code) {
+        'unavailable' ||
+        'deadline-exceeded' => 'Connexion internet indisponible. Réessaie.',
+        'permission-denied' => 'Cette action n’est pas autorisée.',
+        _ => 'Une erreur est survenue. Réessaie.',
+      });
+    }
+  }
+
+  /// Sans 0, O, 1 ni I, faciles à confondre au comptoir.
+  static String _nouvelleReference() {
+    const symboles = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    final hasard = Random.secure();
+    final code = List.generate(
+      5,
+      (_) => symboles[hasard.nextInt(symboles.length)],
+    ).join();
+    return 'ESM-$code';
   }
 }

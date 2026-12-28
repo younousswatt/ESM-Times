@@ -1,9 +1,12 @@
 import 'package:esmtimes/services/auth_service.dart';
+import 'package:esmtimes/services/commande_service.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 
 /// Installe un faux Firebase où Awa est déjà connectée avec ce [role].
-Future<void> connecterEnTest({String role = 'etudiant'}) async {
+Future<FakeFirebaseFirestore> connecterEnTest({
+  String role = 'etudiant',
+}) async {
   final firestore = FakeFirebaseFirestore();
   await firestore.collection('utilisateurs').doc('u1').set({
     'nom': 'Awa',
@@ -17,5 +20,7 @@ Future<void> connecterEnTest({String role = 'etudiant'}) async {
     ),
     firestore: firestore,
   );
+  CommandeService.instance = CommandeService(firestore: firestore);
   await AuthService.instance.restaurerSession();
+  return firestore;
 }

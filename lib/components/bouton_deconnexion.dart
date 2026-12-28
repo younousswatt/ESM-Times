@@ -1,6 +1,5 @@
 import 'package:esmtimes/models/panier.dart';
 import 'package:esmtimes/services/auth_service.dart';
-import 'package:esmtimes/services/commande_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Visible uniquement quand un utilisateur est connecté.
@@ -30,7 +29,6 @@ class BoutonDeconnexion extends StatelessWidget {
 
     // Le prochain utilisateur de l'appareil ne doit rien retrouver.
     panier.clear();
-    CommandeService.commandeEnCours.value = null;
     await AuthService.instance.deconnexion();
   }
 
