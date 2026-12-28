@@ -8,7 +8,11 @@ import 'package:esmtimes/utils/theme_perso.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'aides/session.dart';
+
 void main() {
+  setUp(connecterEnTest);
+
   Widget appWith(Widget page) {
     return MaterialApp(
       theme: ThemePerso.modeClair,

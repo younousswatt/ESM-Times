@@ -1,3 +1,4 @@
+import 'package:esmtimes/components/bouton_deconnexion.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:esmtimes/utils/theme_perso.dart';
 
@@ -69,6 +70,7 @@ class EnTeteMarque extends StatelessWidget {
             tooltip: Theme.of(context).brightness == Brightness.dark
                 ? 'Passer en mode clair'
                 : 'Passer en mode sombre',
+            visualDensity: VisualDensity.compact,
             onPressed: () =>
                 ThemePerso.basculerMode(Theme.of(context).brightness),
             icon: Icon(
@@ -78,6 +80,7 @@ class EnTeteMarque extends StatelessWidget {
             ),
             color: colors.primary,
           ),
+          const BoutonDeconnexion(),
         ],
       ),
     );

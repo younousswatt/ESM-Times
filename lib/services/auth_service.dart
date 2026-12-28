@@ -34,7 +34,9 @@ class AuthService {
   Future<void> restaurerSession() async {
     try {
       final compte = await _auth.authStateChanges().first;
-      if (compte != null) await _chargerProfil(compte.uid);
+      if (compte == null) return;
+      // Hors ligne, ne pas bloquer l'ouverture de l'application.
+      await _chargerProfil(compte.uid).timeout(const Duration(seconds: 8));
     } on Exception catch (e) {
       debugPrint('Session non restaurée : $e');
     }
@@ -119,6 +121,8 @@ class AuthService {
   static String _message(String code) => switch (code) {
     'invalid-email' => 'Cette adresse e-mail n’est pas valide.',
     'invalid-credential' ||
+    'invalid-login-credentials' ||
+    'INVALID_LOGIN_CREDENTIALS' ||
     'user-not-found' ||
     'wrong-password' => 'E-mail ou mot de passe incorrect.',
     'user-disabled' => 'Ce compte a été désactivé.',

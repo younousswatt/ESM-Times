@@ -1,4 +1,5 @@
 import 'package:esmtimes/firebase_options.dart';
+import 'package:esmtimes/services/auth_service.dart';
 import 'package:esmtimes/utils/routeur.dart';
 import 'package:esmtimes/utils/theme_perso.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -9,6 +10,7 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  await AuthService.instance.restaurerSession();
   runApp(const ESMTimes());
 }
 class ESMTimes extends StatelessWidget {
