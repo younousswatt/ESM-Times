@@ -1,4 +1,5 @@
 import 'package:esmtimes/pages/page_a_propos.dart';
+import 'package:esmtimes/pages/page_connexion.dart';
 import 'package:esmtimes/pages/page_profil.dart';
 import 'package:esmtimes/services/auth_service.dart';
 import 'package:esmtimes/utils/routeur.dart';
@@ -65,6 +66,30 @@ void main() {
     await tester.tap(find.text('À propos'));
     await tester.pumpAndSettle();
     expect(find.text('Version ${PageAPropos.version}'), findsOneWidget);
+  });
+
+  testWidgets('supprimer son compte efface la fiche et ferme la session', (
+    tester,
+  ) async {
+    final firestore = await connecterEnTest();
+    await ouvrir(tester, Routeur.routeProfil);
+    await tester.tap(find.text('Supprimer mon compte'));
+    await tester.pumpAndSettle();
+
+    // Sans mot de passe, rien n'est supprimé.
+    await tester.tap(find.byKey(const Key('bouton-supprimer')));
+    await tester.pumpAndSettle();
+    expect((await firestore.doc('utilisateurs/u1').get()).exists, isTrue);
+
+    await tester.enterText(
+      find.byKey(const Key('champ-mot-de-passe')),
+      'secret1',
+    );
+    await tester.tap(find.byKey(const Key('bouton-supprimer')));
+    await tester.pumpAndSettle();
+    expect((await firestore.doc('utilisateurs/u1').get()).exists, isFalse);
+    expect(AuthService.instance.utilisateur.value, isNull);
+    expect(find.byType(PageConnexion), findsOneWidget);
   });
 
   testWidgets('un nom vide est refusé', (tester) async {

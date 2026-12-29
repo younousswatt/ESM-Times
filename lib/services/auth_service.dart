@@ -76,12 +76,7 @@ class AuthService {
       );
       final compte = session.user!;
       try {
-        await _profil(compte.uid).set({
-          'nom': nom.trim(),
-          'email': compte.email,
-          'role': Role.etudiant.name,
-          'creeLe': FieldValue.serverTimestamp(),
-        });
+        await _creerFiche(compte, nom);
       } on FirebaseException {
         // Sans profil, le compte serait inutilisable et l'e-mail bloqué.
         await compte.delete();
@@ -116,12 +111,61 @@ class AuthService {
     });
   }
 
+  /// Efface la fiche puis le compte, après vérification du mot de passe.
+  /// Les commandes restent dans le registre de la cafétéria.
+  Future<void> supprimerCompte(String motDePasse) {
+    return _traduireErreurs(() async {
+      final compte = _auth.currentUser!;
+      final moi = utilisateur.value!;
+      try {
+        await compte.reauthenticateWithCredential(
+          EmailAuthProvider.credential(email: moi.email, password: motDePasse),
+        );
+      } on FirebaseAuthException catch (e) {
+        final message = _message(e.code);
+        throw ErreurAuth(
+          message == _message('wrong-password')
+              ? 'Mot de passe incorrect.'
+              : message,
+        );
+      }
+
+      // La fiche d'abord : sans compte, les règles interdiraient de l'effacer.
+      _arreterEcoute();
+      final fiche = _profil(moi.id);
+      try {
+        await _firestore.runTransaction((transaction) async {
+          transaction.delete(fiche);
+        }, timeout: _delai);
+      } on FirebaseException {
+        await _suivreProfil(moi.id).timeout(_delai);
+        rethrow;
+      }
+      try {
+        await compte.delete();
+      } on FirebaseException {
+        // Compte toujours là : lui rendre sa fiche pour qu'il reste utilisable.
+        await _creerFiche(compte, moi.nom);
+        await _suivreProfil(moi.id).timeout(_delai);
+        rethrow;
+      }
+      utilisateur.value = null;
+    });
+  }
+
   Future<void> deconnexion() async {
     _arreterEcoute();
     // Les pages quittent l'écran avant que Firestore ne leur ferme l'accès.
     utilisateur.value = null;
     await _auth.signOut();
   }
+
+  Future<void> _creerFiche(User compte, String nom) => _profil(compte.uid).set({
+    'nom': nom.trim(),
+    'email': compte.email,
+    'role': Role.etudiant.name,
+    'creeLe': FieldValue.serverTimestamp(),
+  });
 
   /// Écoute la fiche du compte [id] et renvoie sa première version.
   Future<Utilisateur> _suivreProfil(String id) {

@@ -180,6 +180,15 @@ class PageProfil extends StatelessWidget {
           label: const Text('Se déconnecter'),
           onPressed: () => confirmerDeconnexion(context),
         ),
+        const SizedBox(height: 8),
+        TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
+          ),
+          onPressed: () =>
+              Navigator.pushNamed(context, Routeur.routeSupprimerCompte),
+          child: const Text('Supprimer mon compte'),
+        ),
       ],
     );
   }
