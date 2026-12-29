@@ -14,6 +14,9 @@ class PageOffres extends StatefulWidget {
 
 class _PageOffresState extends State<PageOffres> {
   List produits = []; // liste des produits, vide au début
+  bool chargement = true; // vrai pendant le chargement
+  final champRecherche = TextEditingController(); // le texte tapé
+  String categorieChoisie = 'Tout'; // le filtre sélectionné
 
   @override
   void initState() {
@@ -21,13 +24,22 @@ class _PageOffresState extends State<PageOffres> {
     chargerProduits(); // à l'ouverture de la page
   }
 
+  @override
+  void dispose() {
+    champRecherche.dispose(); // libérer la mémoire en quittant la page
+    super.dispose();
+  }
+
   // Récupérer les produits depuis notre API
-  void chargerProduits() async {
+  Future<void> chargerProduits() async {
+    setState(() => chargement = true);
     final data = await ApiServices().fetchData(
         'https://raw.githubusercontent.com/younousswatt/ESM-Times/main/api/produits.json');
-    if (data is List && mounted) {
-      setState(() => produits = data);
-    }
+    if (!mounted) return;
+    setState(() {
+      if (data is List) produits = data;
+      chargement = false; // fini, même en cas d'erreur
+    });
   }
 
   // Ajouter au panier et afficher un petit message
@@ -51,7 +63,7 @@ class _PageOffresState extends State<PageOffres> {
   }
 
   // Le titre d'une catégorie
-  Widget titreCategorie(String nom, ColorScheme couleurs) {
+  Widget titreCategorie(String nom, int nombre, ColorScheme couleurs) {
     const icones = {
       'Pains': Icons.lunch_dining,
       'Viennoiseries': Icons.bakery_dining,
@@ -59,8 +71,6 @@ class _PageOffresState extends State<PageOffres> {
       'Biscuits': Icons.cookie,
       'Douceurs': Icons.icecream,
     };
-    // Combien de produits dans cette catégorie
-    final nombre = produits.where((p) => p['categorie'] == nom).length;
 
     return Container(
       margin: const EdgeInsets.only(top: 18, bottom: 10),
@@ -81,7 +91,7 @@ class _PageOffresState extends State<PageOffres> {
                     fontSize: 19,
                     fontWeight: FontWeight.w800)),
           ),
-          Text('$nombre produits',
+          Text(nombre == 1 ? '1 produit' : '$nombre produits',
               style: TextStyle(color: couleurs.onSecondaryContainer)),
         ],
       ),
@@ -139,6 +149,15 @@ class _PageOffresState extends State<PageOffres> {
     final couleurs = Theme.of(context).colorScheme; // couleurs du thème
     final categories = {for (final p in produits) p['categorie']};
 
+    // Les produits qui correspondent à la recherche et au filtre
+    final texte = champRecherche.text.trim().toLowerCase();
+    final resultats = produits.where((p) {
+      final bonNom = '${p['nom']}'.toLowerCase().contains(texte);
+      final bonneCategorie =
+          categorieChoisie == 'Tout' || p['categorie'] == categorieChoisie;
+      return bonNom && bonneCategorie;
+    }).toList();
+
     return Scaffold(
       bottomNavigationBar: const NavBar(currentIndex: 1),
       floatingActionButton: panier.isEmpty
@@ -175,32 +194,78 @@ class _PageOffresState extends State<PageOffres> {
                         Icon(Icons.schedule, color: couleurs.primary, size: 18),
                         const SizedBox(width: 9),
                         const Expanded(
-                            child: Text('Retrait au comptoir pendant la pause.')),
+                            child:
+                                Text('Retrait au comptoir pendant la pause.')),
                       ],
                     ),
                   ),
-                  if (produits.isEmpty)
+                  const SizedBox(height: 16),
+                  // La barre de recherche
+                  TextField(
+                    controller: champRecherche,
+                    onChanged: (_) => setState(() {}), // rafraîchir la liste
+                    decoration: InputDecoration(
+                      hintText: 'Rechercher un produit',
+                      prefixIcon: const Icon(Icons.search),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16)),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  // Les filtres par catégorie
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final c in ['Tout', ...categories])
+                        ChoiceChip(
+                          label: Text('$c'),
+                          selected: categorieChoisie == c,
+                          onSelected: (_) =>
+                              setState(() => categorieChoisie = '$c'),
+                        ),
+                    ],
+                  ),
+
+                  // Chargement, erreur ou aucun résultat
+                  if (chargement)
                     const Padding(
                       padding: EdgeInsets.all(32),
                       child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (produits.isEmpty)
+                    Center(
+                      child: FilledButton.icon(
+                        onPressed: chargerProduits,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Recharger la carte'),
+                      ),
+                    )
+                  else if (resultats.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(32),
+                      child: Center(child: Text('Aucun produit trouvé')),
                     ),
 
                   // Chaque catégorie puis ses cartes
-                  for (final c in categories) ...[
-                    titreCategorie('$c', couleurs),
-                    GridView.extent(
-                      maxCrossAxisExtent: 200,
-                      childAspectRatio: 0.8,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      children: [
-                        for (final p in produits)
-                          if (p['categorie'] == c) carte(p, couleurs),
-                      ],
-                    ),
-                  ],
+                  for (final c in categories)
+                    if (resultats.any((p) => p['categorie'] == c)) ...[
+                      titreCategorie(
+                          '$c',
+                          resultats.where((p) => p['categorie'] == c).length,
+                          couleurs),
+                      GridView.extent(
+                        maxCrossAxisExtent: 200,
+                        childAspectRatio: 0.8,
+                        mainAxisSpacing: 10,
+                        crossAxisSpacing: 10,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        children: [
+                          for (final p in resultats)
+                            if (p['categorie'] == c) carte(p, couleurs),
+                        ],
+                      ),
+                    ],
                 ],
               ),
             ),
