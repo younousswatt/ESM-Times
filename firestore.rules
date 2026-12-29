@@ -27,7 +27,23 @@ service cloud.firestore {
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.role == 'etudiant'
         && request.resource.data.creeLe == request.time;
-      allow list, update, delete: if false;
+      // Seuls le nom et l'avatar se modifient depuis l'application.
+      allow update: if estConnecte()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nom', 'avatar'])
+        && request.resource.data.nom is string
+        && request.resource.data.nom.size() > 0
+        && request.resource.data.nom.size() <= 80
+        && avatarValide(request.resource.data);
+      allow list, delete: if false;
+    }
+
+    // Même liste que lib/models/avatar.dart.
+    function avatarValide(u) {
+      return !('avatar' in u) || u.avatar in [
+          'lion', 'panda', 'renard', 'chat', 'tortue', 'hibou', 'robot', 'fusee',
+          'etoile', 'lapin', 'dragon', 'pizza', 'cafe', 'croissant', 'burger'
+        ];
     }
 
     match /commandes/{identifiant} {

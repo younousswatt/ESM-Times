@@ -102,6 +102,20 @@ class AuthService {
     });
   }
 
+  /// Change le nom et l'avatar ; sans [avatar], l'initiale est affichée.
+  Future<void> modifierProfil({required String nom, required String? avatar}) {
+    return _traduireErreurs(() async {
+      final fiche = _profil(utilisateur.value!.id);
+      // Hors ligne, une transaction échoue au lieu d'attendre sans fin.
+      await _firestore.runTransaction((transaction) async {
+        transaction.update(fiche, {
+          'nom': nom.trim(),
+          'avatar': avatar ?? FieldValue.delete(),
+        });
+      }, timeout: _delai);
+    });
+  }
+
   Future<void> deconnexion() async {
     _arreterEcoute();
     // Les pages quittent l'écran avant que Firestore ne leur ferme l'accès.
@@ -169,7 +183,9 @@ class AuthService {
     'email-already-in-use' => 'Un compte existe déjà avec cette adresse.',
     'weak-password' => 'Ce mot de passe est trop faible.',
     'too-many-requests' => 'Trop de tentatives. Réessaie dans un moment.',
+    'permission-denied' => 'Cette action n’est pas autorisée.',
     'network-request-failed' ||
+    'deadline-exceeded' ||
     'unavailable' => 'Connexion internet indisponible.',
     _ => 'Une erreur est survenue. Réessaie.',
   };
