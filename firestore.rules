@@ -88,12 +88,40 @@ service cloud.firestore {
       allow read: if estConnecte()
         && (resource.data.identifiantEtudiant == request.auth.uid || estRestaurateur());
       allow create: if estConnecte() && cafeteriaOuverte() && commandeValide(request.resource.data);
-      allow update: if estRestaurateur()
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['statutCommande', 'misAJourLe'])
-        && request.resource.data.misAJourLe == request.time
-        && transitionValide(resource.data.statutCommande, request.resource.data.statutCommande);
+      allow update: if request.resource.data.misAJourLe == request.time
+        && (avancementValide() || paiementConfirme() || paiementDeclare());
       allow delete: if false;
+    }
+
+    // Le restaurateur fait avancer ou annule une commande.
+    function avancementValide() {
+      return estRestaurateur()
+        && champsModifies().hasOnly(['statutCommande', 'misAJourLe'])
+        && transitionValide(resource.data.statutCommande, request.resource.data.statutCommande);
+    }
+
+    // Le restaurateur confirme avoir reçu un paiement mobile.
+    function paiementConfirme() {
+      return estRestaurateur()
+        && champsModifies().hasOnly(['statutCommande', 'statutPaiement', 'misAJourLe'])
+        && resource.data.statutCommande == 'ATTENTE_PAIEMENT'
+        && request.resource.data.statutCommande == 'CONFIRMEE'
+        && request.resource.data.statutPaiement == 'PAYE';
+    }
+
+    // L'étudiant saisit la référence de son transfert, sans se déclarer payé.
+    function paiementDeclare() {
+      return estConnecte()
+        && resource.data.identifiantEtudiant == request.auth.uid
+        && resource.data.statutCommande == 'ATTENTE_PAIEMENT'
+        && champsModifies().hasOnly(['referencePaiement', 'misAJourLe'])
+        && request.resource.data.referencePaiement is string
+        && request.resource.data.referencePaiement.size() >= 4
+        && request.resource.data.referencePaiement.size() <= 40;
+    }
+
+    function champsModifies() {
+      return request.resource.data.diff(resource.data).affectedKeys();
     }
 
     function commandeValide(c) {

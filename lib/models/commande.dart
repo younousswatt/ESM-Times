@@ -52,6 +52,8 @@ class Commande {
     required this.modePaiement,
     required this.statut,
     required this.creeLe,
+    this.payee = false,
+    this.referencePaiement,
   });
 
   factory Commande.depuisDonnees(String id, Map<String, dynamic> donnees) {
@@ -72,6 +74,8 @@ class Commande {
       creeLe:
           (donnees['creeLe'] as Timestamp?)?.toDate().toLocal() ??
           DateTime.now(),
+      payee: donnees['statutPaiement'] == 'PAYE',
+      referencePaiement: donnees['referencePaiement'] as String?,
     );
   }
 
@@ -84,6 +88,12 @@ class Commande {
   final ModePaiement modePaiement;
   final StatutCommande statut;
   final DateTime creeLe;
+
+  /// Paiement mobile vérifié par le restaurateur.
+  final bool payee;
+
+  /// Référence Wave ou Orange Money saisie par l'étudiant.
+  final String? referencePaiement;
 
   bool get paiementMobile => modePaiement != ModePaiement.surPlace;
 }

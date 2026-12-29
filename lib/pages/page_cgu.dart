@@ -25,9 +25,10 @@ class PageCgu extends StatelessWidget {
     ),
     (
       '4. Le paiement',
-      'Le paiement sur place se fait au comptoir. Wave et Orange Money ne '
-          'sont pas encore reliés : aucun montant n’est débité par '
-          'l’application.',
+      'Le paiement sur place se fait au comptoir. Pour Wave et Orange Money, '
+          'tu envoies toi-même l’argent au numéro de la cafétéria, puis tu '
+          'saisis la référence. L’application ne débite rien : c’est la '
+          'cafétéria qui confirme le paiement.',
     ),
     (
       '5. Tes données',
