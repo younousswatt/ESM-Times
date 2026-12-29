@@ -16,6 +16,15 @@ abstract class Formats {
     return '${deux(date.day)}/${deux(date.month)} à $heure';
   }
 
+  /// `8 min`, `2 h 05`, `3 j`.
+  static String duree(Duration duree) {
+    if (duree.inMinutes < 1) return 'à l’instant';
+    if (duree.inHours < 1) return '${duree.inMinutes} min';
+    if (duree.inDays >= 1) return '${duree.inDays} j';
+    final minutes = (duree.inMinutes % 60).toString().padLeft(2, '0');
+    return '${duree.inHours} h $minutes';
+  }
+
   static bool memeJour(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 }
