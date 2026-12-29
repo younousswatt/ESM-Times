@@ -1,3 +1,5 @@
+import 'package:esmtimes/components/avatar_profil.dart';
+import 'package:esmtimes/components/barre_profil.dart';
 import 'package:esmtimes/models/panier.dart';
 import 'package:esmtimes/models/utilisateur.dart';
 import 'package:esmtimes/services/auth_service.dart';
@@ -22,7 +24,9 @@ class BoutonProfil extends StatelessWidget {
           tooltip: 'Mon profil',
           visualDensity: VisualDensity.compact,
           color: Theme.of(context).colorScheme.primary,
-          icon: const Icon(Icons.account_circle_outlined),
+          icon: moi.avatar == null
+              ? const Icon(Icons.account_circle_outlined)
+              : AvatarProfil(nom: moi.nom, avatar: moi.avatar, rayon: 14),
           onPressed: () => Navigator.pushNamed(context, Routeur.routeProfil),
         );
       },
@@ -47,15 +51,7 @@ class PageProfil extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(
-          // Après une actualisation du navigateur, il n'y a pas de page avant.
-          onPressed: () => Navigator.canPop(context)
-              ? Navigator.pop(context)
-              : Navigator.pushReplacementNamed(context, Routeur.routeAccueil),
-        ),
-        title: const Text('Mon profil'),
-      ),
+      appBar: const BarreProfil('Mon profil', retour: Routeur.routeAccueil),
       // Le profil suit la fiche Firebase en temps réel.
       body: ValueListenableBuilder<Utilisateur?>(
         valueListenable: AuthService.instance.utilisateur,
@@ -71,7 +67,7 @@ class PageProfil extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        // Le bandeau avec l'initiale et le nom
+        // Le bandeau avec l'avatar et le nom
         Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
@@ -80,13 +76,12 @@ class PageProfil extends StatelessWidget {
           ),
           child: Column(
             children: [
-              CircleAvatar(
-                radius: 40,
-                backgroundColor: couleurs.onPrimary,
-                child: Text(
-                  moi.nom.isEmpty ? '?' : moi.nom[0].toUpperCase(),
-                  style: TextStyle(fontSize: 32, color: couleurs.primary),
-                ),
+              AvatarProfil(
+                nom: moi.nom,
+                avatar: moi.avatar,
+                rayon: 40,
+                fond: couleurs.onPrimary,
+                couleurTexte: couleurs.primary,
               ),
               const SizedBox(height: 12),
               Text(
@@ -104,6 +99,16 @@ class PageProfil extends StatelessWidget {
         const SizedBox(height: 16),
         _info(Icons.mail_outline, 'E-mail', moi.email),
         _info(Icons.school_outlined, 'Statut', 'Étudiant ESMT'),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.edit_outlined),
+            title: const Text('Modifier mon profil'),
+            subtitle: const Text('Nom et avatar'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () =>
+                Navigator.pushNamed(context, Routeur.routeModifierProfil),
+          ),
+        ),
         // Interrupteur clair / sombre
         Card(
           child: SwitchListTile(

@@ -4,6 +4,7 @@ import 'package:esmtimes/pages/page_accueil.dart';
 import 'package:esmtimes/pages/page_connexion.dart';
 import 'package:esmtimes/pages/page_historique.dart';
 import 'package:esmtimes/pages/page_inscription.dart';
+import 'package:esmtimes/pages/page_modifier_profil.dart';
 import 'package:esmtimes/pages/page_offres.dart';
 import 'package:esmtimes/pages/page_profil.dart';
 import 'package:esmtimes/pages/page_restaurateur.dart';
@@ -18,6 +19,7 @@ abstract class Routeur {
   static const routeSuivi = '/page-suivi';
   static const routeHistorique = '/page-historique';
   static const routeProfil = '/page-profil';
+  static const routeModifierProfil = '/page-modifier-profil';
   static const routeRestaurateur = '/page-restaurateur';
 
   static final routes = <String, WidgetBuilder>{
@@ -28,6 +30,10 @@ abstract class Routeur {
     routeSuivi: _reserver(Role.etudiant, const PageSuivi()),
     routeHistorique: _reserver(Role.etudiant, const PageHistorique()),
     routeProfil: _reserver(Role.etudiant, const PageProfil()),
+    routeModifierProfil: _reserver(
+      Role.etudiant,
+      const PageModifierProfil(),
+    ),
     routeRestaurateur: _reserver(Role.restaurateur, const PageRestaurateur()),
   };
 
