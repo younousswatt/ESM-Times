@@ -37,11 +37,8 @@ abstract class Routeur {
     routeOffres: _reserver(Role.etudiant, const PageOffres()),
     routeSuivi: _reserver(Role.etudiant, const PageSuivi()),
     routeHistorique: _reserver(Role.etudiant, const PageHistorique()),
-    routeProfil: _reserver(Role.etudiant, const PageProfil()),
-    routeModifierProfil: _reserver(
-      Role.etudiant,
-      const PageModifierProfil(),
-    ),
+    routeProfil: _reserver(null, const PageProfil()),
+    routeModifierProfil: _reserver(null, const PageModifierProfil()),
     routeSupprimerCompte: _reserver(
       Role.etudiant,
       const PageSupprimerCompte(),
@@ -49,6 +46,6 @@ abstract class Routeur {
     routeRestaurateur: _reserver(Role.restaurateur, const PageRestaurateur()),
   };
 
-  static WidgetBuilder _reserver(Role role, Widget page) =>
+  static WidgetBuilder _reserver(Role? role, Widget page) =>
       (context) => AccesReserve(role: role, child: page);
 }

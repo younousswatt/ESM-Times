@@ -8,9 +8,10 @@ import 'package:material_ui/material_ui.dart';
 /// Affiche [child] à un utilisateur du bon [role]. Sinon, montre la connexion
 /// ou la page de départ de son propre rôle.
 class AccesReserve extends StatelessWidget {
-  const AccesReserve({super.key, required this.role, required this.child});
+  const AccesReserve({super.key, this.role, required this.child});
 
-  final Role role;
+  /// `null` : toute personne connectée.
+  final Role? role;
   final Widget child;
 
   @override
@@ -19,7 +20,7 @@ class AccesReserve extends StatelessWidget {
       valueListenable: AuthService.instance.utilisateur,
       builder: (context, utilisateur, _) {
         if (utilisateur == null) return const PageConnexion();
-        if (utilisateur.role == role) return child;
+        if (role == null || utilisateur.role == role) return child;
         return switch (utilisateur.role) {
           Role.etudiant => const PageAccueil(),
           Role.restaurateur => const PageRestaurateur(),

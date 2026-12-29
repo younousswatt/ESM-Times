@@ -1,8 +1,6 @@
-import 'package:esmtimes/components/bouton_deconnexion.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:esmtimes/utils/theme_perso.dart';
 import 'package:esmtimes/pages/page_profil.dart';
-import 'package:esmtimes/services/auth_service.dart';
 
 class EnTeteMarque extends StatelessWidget {
   const EnTeteMarque({super.key, this.badge});
@@ -83,9 +81,6 @@ class EnTeteMarque extends StatelessWidget {
             ),
             color: colors.primary,
           ),
-          // Seulement pour le restaurateur (l'étudiant passe par le profil)
-          if (AuthService.instance.utilisateur.value?.estRestaurateur ?? false)
-            const BoutonDeconnexion(),
         ],
       ),
     );
