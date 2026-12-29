@@ -132,6 +132,23 @@ void main() {
     expect(auth.currentUser, isNull);
   });
 
+  test('un mauvais mot de passe ne supprime pas le compte', () async {
+    await creerProfil('etudiant');
+    final auth = authAvecCompte(connecte: true);
+    final service = AuthService(auth: auth, firestore: firestore);
+    await service.restaurerSession();
+    whenCalling(Invocation.method(#reauthenticateWithCredential, null))
+        .on(auth.currentUser!)
+        .thenThrow(FirebaseAuthException(code: 'invalid-credential'));
+
+    await expectLater(
+      service.supprimerCompte('faux'),
+      erreur('Mot de passe incorrect.'),
+    );
+    expect((await firestore.doc('utilisateurs/u1').get()).exists, isTrue);
+    expect(service.utilisateur.value?.nom, 'Awa');
+  });
+
   test('la session est restaurée puis fermée', () async {
     await creerProfil('etudiant');
     final auth = authAvecCompte(connecte: true);

@@ -11,6 +11,7 @@ import 'package:esmtimes/pages/page_offres.dart';
 import 'package:esmtimes/pages/page_profil.dart';
 import 'package:esmtimes/pages/page_restaurateur.dart';
 import 'package:esmtimes/pages/page_suivi.dart';
+import 'package:esmtimes/pages/page_supprimer_compte.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract class Routeur {
@@ -22,6 +23,7 @@ abstract class Routeur {
   static const routeHistorique = '/page-historique';
   static const routeProfil = '/page-profil';
   static const routeModifierProfil = '/page-modifier-profil';
+  static const routeSupprimerCompte = '/page-supprimer-compte';
   static const routeCgu = '/page-cgu';
   static const routeAPropos = '/page-a-propos';
   static const routeRestaurateur = '/page-restaurateur';
@@ -39,6 +41,10 @@ abstract class Routeur {
     routeModifierProfil: _reserver(
       Role.etudiant,
       const PageModifierProfil(),
+    ),
+    routeSupprimerCompte: _reserver(
+      Role.etudiant,
+      const PageSupprimerCompte(),
     ),
     routeRestaurateur: _reserver(Role.restaurateur, const PageRestaurateur()),
   };

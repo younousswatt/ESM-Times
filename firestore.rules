@@ -35,7 +35,11 @@ service cloud.firestore {
         && request.resource.data.nom.size() > 0
         && request.resource.data.nom.size() <= 80
         && avatarValide(request.resource.data);
-      allow list, delete: if false;
+      // Suppression du compte par un étudiant.
+      allow delete: if estConnecte()
+        && request.auth.uid == uid
+        && resource.data.role == 'etudiant';
+      allow list: if false;
     }
 
     // Même liste que lib/models/avatar.dart.

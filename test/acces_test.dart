@@ -44,6 +44,7 @@ void main() {
       Routeur.routeHistorique,
       Routeur.routeProfil,
       Routeur.routeModifierProfil,
+      Routeur.routeSupprimerCompte,
       Routeur.routeRestaurateur,
     ]) {
       await tester.pumpWidget(const SizedBox());
