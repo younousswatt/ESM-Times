@@ -1,7 +1,7 @@
 import 'package:esmtimes/models/panier.dart';
 import 'package:esmtimes/pages/page_accueil.dart';
 import 'package:esmtimes/pages/page_connexion.dart';
-import 'package:esmtimes/pages/page_offres.dart';
+import 'package:esmtimes/pages/page_profil.dart';
 import 'package:esmtimes/pages/page_restaurateur.dart';
 import 'package:esmtimes/services/auth_service.dart';
 import 'package:esmtimes/utils/routeur.dart';
@@ -42,6 +42,9 @@ void main() {
       Routeur.routeOffres,
       Routeur.routeSuivi,
       Routeur.routeHistorique,
+      Routeur.routeProfil,
+      Routeur.routeModifierProfil,
+      Routeur.routeSupprimerCompte,
       Routeur.routeRestaurateur,
     ]) {
       await tester.pumpWidget(const SizedBox());
@@ -74,16 +77,18 @@ void main() {
     await connecterEnTest();
     panier.add({'nom': 'Beignets', 'prix': 200});
     addTearDown(panier.clear);
-    await ouvrir(tester, Routeur.routeOffres);
+    await ouvrir(tester, Routeur.routeProfil);
 
-    await tester.tap(find.byTooltip('Se déconnecter'));
+    await tester.scrollUntilVisible(find.text('Se déconnecter'), 200);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Se déconnecter'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Annuler'));
     await tester.pumpAndSettle();
-    expect(find.byType(PageOffres), findsOneWidget);
+    expect(find.byType(PageProfil), findsOneWidget);
     expect(panier, isNotEmpty);
 
-    await tester.tap(find.byTooltip('Se déconnecter'));
+    await tester.tap(find.text('Se déconnecter'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('confirmer-deconnexion')));
     await tester.pumpAndSettle();

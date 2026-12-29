@@ -1,6 +1,8 @@
 import 'package:esmtimes/components/passer_commande.dart';
+import 'package:esmtimes/models/cafeteria.dart';
 import 'package:esmtimes/models/commande.dart';
 import 'package:esmtimes/models/panier.dart';
+import 'package:esmtimes/services/cafeteria_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PagePanier extends StatefulWidget {
@@ -11,6 +13,8 @@ class PagePanier extends StatefulWidget {
 }
 
 class _PagePanierState extends State<PagePanier> {
+  late final _cafeteria = CafeteriaService.instance.cafeteria();
+
   // Regrouper les produits identiques : nom -> liste des exemplaires
   Map<String, List<Map<String, dynamic>>> grouper() {
     final Map<String, List<Map<String, dynamic>>> groupes = {};
@@ -35,6 +39,35 @@ class _PagePanierState extends State<PagePanier> {
     );
     // En cas d'échec, le panier est gardé pour réessayer.
     if (envoyee) panier.clear();
+  }
+
+  // Les paiements que la cafétéria accepte en ce moment
+  Widget _paiements(Cafeteria cafeteria) {
+    if (!cafeteria.ouverte) {
+      return const Text(
+        'La cafétéria est fermée. Ton panier est gardé pour plus tard.',
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Choisis ton paiement'),
+        for (final mode in ModePaiement.values)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: FilledButton(
+              onPressed: cafeteria.accepte(mode)
+                  ? () => _commander(mode)
+                  : null,
+              child: Text(
+                cafeteria.accepte(mode)
+                    ? mode.libelle
+                    : '${mode.libelle} (pas disponible)',
+              ),
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -75,15 +108,11 @@ class _PagePanierState extends State<PagePanier> {
             Text('Total : ${total()} F CFA',
                 style: const TextStyle(fontSize: 20)),
             const SizedBox(height: 16),
-            const Text('Choisis ton paiement'),
-            for (final mode in ModePaiement.values)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: FilledButton(
-                  onPressed: () => _commander(mode),
-                  child: Text(mode.libelle),
-                ),
-              ),
+            StreamBuilder<Cafeteria>(
+              stream: _cafeteria,
+              builder: (context, etat) =>
+                  _paiements(etat.data ?? const Cafeteria()),
+            ),
           ],
         ],
       ),

@@ -52,6 +52,8 @@ class Commande {
     required this.modePaiement,
     required this.statut,
     required this.creeLe,
+    this.payee = false,
+    this.referencePaiement,
   });
 
   factory Commande.depuisDonnees(String id, Map<String, dynamic> donnees) {
@@ -72,6 +74,8 @@ class Commande {
       creeLe:
           (donnees['creeLe'] as Timestamp?)?.toDate().toLocal() ??
           DateTime.now(),
+      payee: donnees['statutPaiement'] == 'PAYE',
+      referencePaiement: donnees['referencePaiement'] as String?,
     );
   }
 
@@ -84,6 +88,30 @@ class Commande {
   final ModePaiement modePaiement;
   final StatutCommande statut;
   final DateTime creeLe;
+
+  /// Paiement mobile vérifié par le restaurateur.
+  final bool payee;
+
+  /// Référence Wave ou Orange Money saisie par l'étudiant.
+  final String? referencePaiement;
+
+  /// L'argent est à la cafétéria : payé d'avance, ou réglé au retrait.
+  bool get encaissee =>
+      statut == StatutCommande.recuperee ||
+      (payee && statut != StatutCommande.annulee);
+
+  /// Annulée alors que l'étudiant a payé ou dit avoir payé.
+  bool get aRembourser =>
+      statut == StatutCommande.annulee && (payee || referencePaiement != null);
+
+  /// `Beignets × 2, Fanta × 1` devient [(Beignets, 2), (Fanta, 1)].
+  List<(String, int)> get lignes => [
+    for (final article in articles.split(', '))
+      if (RegExp(r'^(.+) × (\d+)$').firstMatch(article) case final ligne?)
+        (ligne[1]!, int.parse(ligne[2]!))
+      else
+        (article, 1),
+  ];
 
   bool get paiementMobile => modePaiement != ModePaiement.surPlace;
 }

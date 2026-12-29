@@ -1,8 +1,9 @@
+import 'package:esmtimes/components/avis_cafeteria.dart';
 import 'package:esmtimes/components/en_tete_marque.dart';
 import 'package:esmtimes/components/navbar.dart';
 import 'package:esmtimes/models/panier.dart';
 import 'package:esmtimes/pages/page_panier.dart';
-import 'package:esmtimes/services/api_service.dart';
+import 'package:esmtimes/services/cafeteria_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PageOffres extends StatefulWidget {
@@ -30,11 +31,10 @@ class _PageOffresState extends State<PageOffres> {
     super.dispose();
   }
 
-  // Récupérer les produits depuis notre API
+  // Récupérer le menu géré par le restaurateur
   Future<void> chargerProduits() async {
     setState(() => chargement = true);
-    final data = await ApiServices().fetchData(
-        'https://raw.githubusercontent.com/younousswatt/ESM-Times/main/api/produits.json');
+    final data = await CafeteriaService.instance.chargerMenu();
     if (!mounted) return;
     setState(() {
       if (data is List) produits = data;
@@ -99,7 +99,7 @@ class _PageOffresState extends State<PageOffres> {
   }
 
   // Une carte produit : photo, nom, prix et bouton +
-  Widget carte(p, ColorScheme couleurs) {
+  Widget carte(dynamic p, ColorScheme couleurs) {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -183,22 +183,7 @@ class _PageOffresState extends State<PageOffres> {
                   const Text('Commandez avant la pause.'),
                   const SizedBox(height: 16),
                   // Le petit message
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: couleurs.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.schedule, color: couleurs.primary, size: 18),
-                        const SizedBox(width: 9),
-                        const Expanded(
-                            child:
-                                Text('Retrait au comptoir pendant la pause.')),
-                      ],
-                    ),
-                  ),
+                  const AvisCafeteria(),
                   const SizedBox(height: 16),
                   // La barre de recherche
                   TextField(
