@@ -16,10 +16,7 @@ class BoutonProfil extends StatelessWidget {
     return ValueListenableBuilder<Utilisateur?>(
       valueListenable: AuthService.instance.utilisateur,
       builder: (context, moi, _) {
-        // Profil réservé à l'étudiant connecté
-        if (moi == null || moi.estRestaurateur) {
-          return const SizedBox.shrink();
-        }
+        if (moi == null) return const SizedBox.shrink();
         return IconButton(
           tooltip: 'Mon profil',
           visualDensity: VisualDensity.compact,
@@ -143,7 +140,9 @@ class PageProfil extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         _info(Icons.mail_outline, 'E-mail', moi.email),
-        _info(Icons.school_outlined, 'Statut', 'Étudiant ESMT'),
+        moi.estRestaurateur
+            ? _info(Icons.storefront_outlined, 'Statut', 'Restaurateur ESMT')
+            : _info(Icons.school_outlined, 'Statut', 'Étudiant ESMT'),
         _lien(
           Icons.edit_outlined,
           'Modifier mon profil',
@@ -180,15 +179,16 @@ class PageProfil extends StatelessWidget {
           label: const Text('Se déconnecter'),
           onPressed: () => confirmerDeconnexion(context),
         ),
-        const SizedBox(height: 8),
-        TextButton(
-          style: TextButton.styleFrom(
-            foregroundColor: Theme.of(context).colorScheme.error,
+        // Le compte de la cafétéria se retire depuis la console Firebase.
+        if (!moi.estRestaurateur) ...[
+          const SizedBox(height: 8),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: couleurs.error),
+            onPressed: () =>
+                Navigator.pushNamed(context, Routeur.routeSupprimerCompte),
+            child: const Text('Supprimer mon compte'),
           ),
-          onPressed: () =>
-              Navigator.pushNamed(context, Routeur.routeSupprimerCompte),
-          child: const Text('Supprimer mon compte'),
-        ),
+        ],
       ],
     );
   }

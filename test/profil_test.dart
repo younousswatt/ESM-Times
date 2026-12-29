@@ -53,6 +53,20 @@ void main() {
     expect(find.text('A'), findsOneWidget);
   });
 
+  testWidgets('le restaurateur a un profil, sans suppression du compte', (
+    tester,
+  ) async {
+    await connecterEnTest(role: 'restaurateur');
+    await ouvrir(tester, Routeur.routeRestaurateur);
+    await tester.tap(find.byTooltip('Mon profil'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Restaurateur ESMT'), findsOneWidget);
+    expect(find.text('Modifier mon profil'), findsOneWidget);
+    expect(find.text('Se déconnecter'), findsOneWidget);
+    expect(find.text('Supprimer mon compte'), findsNothing);
+  });
+
   testWidgets('les conditions et la page à propos s’ouvrent', (tester) async {
     await connecterEnTest();
     await ouvrir(tester, Routeur.routeProfil);
