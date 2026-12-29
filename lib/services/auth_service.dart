@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:esmtimes/models/utilisateur.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -21,10 +23,14 @@ class AuthService {
   /// Instance partagée par l'application, remplaçable dans les tests.
   static AuthService instance = AuthService();
 
+  static const _delai = Duration(seconds: 15);
+
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
 
-  /// Utilisateur connecté, ou `null`.
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _ecouteProfil;
+
+  /// Utilisateur connecté, ou `null`. Suit la fiche Firestore en temps réel.
   final ValueNotifier<Utilisateur?> utilisateur = ValueNotifier(null);
 
   DocumentReference<Map<String, dynamic>> _profil(String id) =>
@@ -35,8 +41,9 @@ class AuthService {
     try {
       final compte = await _auth.authStateChanges().first;
       if (compte == null) return;
-      // Hors ligne, ne pas bloquer l'ouverture de l'application.
-      await _chargerProfil(compte.uid).timeout(const Duration(seconds: 8));
+      // Hors ligne, ne pas bloquer l'ouverture de l'application : l'écoute
+      // continue et rouvre la session dès que le réseau revient.
+      await _suivreProfil(compte.uid).timeout(const Duration(seconds: 8));
     } on Exception catch (e) {
       debugPrint('Session non restaurée : $e');
     }
@@ -51,7 +58,7 @@ class AuthService {
         email: email.trim(),
         password: motDePasse,
       );
-      return _chargerProfil(session.user!.uid);
+      return _suivreProfil(session.user!.uid).timeout(_delai);
     });
   }
 
@@ -80,7 +87,7 @@ class AuthService {
         await compte.delete();
         rethrow;
       }
-      return _chargerProfil(compte.uid);
+      return _suivreProfil(compte.uid).timeout(_delai);
     });
   }
 
@@ -96,19 +103,49 @@ class AuthService {
   }
 
   Future<void> deconnexion() async {
+    _arreterEcoute();
     // Les pages quittent l'écran avant que Firestore ne leur ferme l'accès.
     utilisateur.value = null;
     await _auth.signOut();
   }
 
-  Future<Utilisateur> _chargerProfil(String id) async {
-    final document = await _profil(id).get();
-    final donnees = document.data();
-    if (donnees == null) {
+  /// Écoute la fiche du compte [id] et renvoie sa première version.
+  Future<Utilisateur> _suivreProfil(String id) {
+    _arreterEcoute();
+    final premier = Completer<Utilisateur>();
+
+    Future<void> fermer(Object erreur) async {
       await deconnexion();
-      throw const ErreurAuth('Aucun profil n’est associé à ce compte.');
+      if (!premier.isCompleted) premier.completeError(erreur);
     }
-    return utilisateur.value = Utilisateur.depuisDonnees(id, donnees);
+
+    _ecouteProfil = _profil(id).snapshots().listen(
+      (document) {
+        final donnees = document.data();
+        if (donnees == null) {
+          // Absente du cache ne veut pas dire supprimée : attendre le serveur.
+          if (document.metadata.isFromCache) return;
+          fermer(const ErreurAuth('Aucun profil n’est associé à ce compte.'));
+          return;
+        }
+        utilisateur.value = Utilisateur.depuisDonnees(id, donnees);
+        if (!premier.isCompleted) premier.complete(utilisateur.value);
+      },
+      onError: (Object erreur) {
+        if (!premier.isCompleted) {
+          premier.completeError(erreur);
+        } else {
+          // Le compte n'a plus accès à sa fiche : la session est terminée.
+          fermer(erreur);
+        }
+      },
+    );
+    return premier.future;
+  }
+
+  void _arreterEcoute() {
+    _ecouteProfil?.cancel();
+    _ecouteProfil = null;
   }
 
   Future<T> _traduireErreurs<T>(Future<T> Function() action) async {
@@ -116,6 +153,8 @@ class AuthService {
       return await action();
     } on FirebaseException catch (e) {
       throw ErreurAuth(_message(e.code));
+    } on TimeoutException {
+      throw ErreurAuth(_message('unavailable'));
     }
   }
 

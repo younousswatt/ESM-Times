@@ -26,4 +26,16 @@ class Utilisateur {
   final Role role;
 
   bool get estRestaurateur => role == Role.restaurateur;
+
+  // Deux profils identiques sont égaux : l'écran n'est pas redessiné pour rien.
+  @override
+  bool operator ==(Object other) =>
+      other is Utilisateur &&
+      other.id == id &&
+      other.nom == nom &&
+      other.email == email &&
+      other.role == role;
+
+  @override
+  int get hashCode => Object.hash(id, nom, email, role);
 }
