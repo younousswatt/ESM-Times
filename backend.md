@@ -16,9 +16,11 @@ chaque lecture et chaque écriture.
 | --- | --- |
 | `nom`, `email` | Identité du compte |
 | `role` | `etudiant` ou `restaurateur` |
+| `avatar` | Facultatif : code d’un emoji de `lib/models/avatar.dart` |
 | `creeLe` | Heure du serveur |
 
-Chacun ne lit que sa fiche. L’inscription impose `etudiant` ; le rôle
+Chacun ne lit que sa fiche et n’en modifie que `nom` et `avatar`. Un étudiant
+peut la supprimer avec son compte. L’inscription impose `etudiant` ; le rôle
 `restaurateur` s’attribue uniquement depuis la console Firebase.
 
 ### `commandes/{identifiant}`

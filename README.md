@@ -13,6 +13,17 @@ offres du campus, réserver avant la pause et suivre le retrait de leur commande
   étudiant, les commandes reçues pour le restaurateur.
 - Le mot de passe oublié se réinitialise par e-mail.
 
+### Profil (étudiant)
+
+- S’ouvre depuis l’icône en haut de l’écran et suit la fiche Firestore en temps
+  réel. La session reste ouverte au redémarrage.
+- Modifie le nom et l’avatar, choisi parmi des emojis définis dans
+  `lib/models/avatar.dart`. L’adresse e-mail n’est pas modifiable.
+- Donne accès au changement de mot de passe par e-mail, aux conditions
+  d’utilisation, à la page À propos et à la déconnexion.
+- Supprime le compte après vérification du mot de passe. Les commandes restent
+  dans le registre de la cafétéria.
+
 ### Espace restaurateur
 
 - Affiche les commandes de tous les étudiants en temps réel, les plus anciennes
