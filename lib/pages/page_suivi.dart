@@ -1,11 +1,23 @@
 import 'package:esmtimes/components/en_tete_marque.dart';
 import 'package:esmtimes/components/navbar.dart';
+import 'package:esmtimes/models/commande.dart';
+import 'package:esmtimes/services/auth_service.dart';
 import 'package:esmtimes/services/commande_service.dart';
+import 'package:esmtimes/utils/formats.dart';
 import 'package:esmtimes/utils/routeur.dart';
 import 'package:material_ui/material_ui.dart';
 
-class PageSuivi extends StatelessWidget {
+class PageSuivi extends StatefulWidget {
   const PageSuivi({super.key});
+
+  @override
+  State<PageSuivi> createState() => _PageSuiviState();
+}
+
+class _PageSuiviState extends State<PageSuivi> {
+  // Créé une seule fois : chaque nouveau flux relirait toutes les commandes.
+  late final Stream<List<Commande>> _commandes = CommandeService.instance
+      .commandesDe(AuthService.instance.utilisateur.value!.id);
 
   @override
   Widget build(BuildContext context) {
@@ -18,10 +30,9 @@ class PageSuivi extends StatelessWidget {
           children: [
             const EnTeteMarque(badge: 'SUIVI'),
             Expanded(
-              child: ValueListenableBuilder<Commande?>(
-                valueListenable: CommandeService.commandeEnCours,
-                builder: (context, commande, _) =>
-                    _ContenuSuivi(commande: commande),
+              child: StreamBuilder<List<Commande>>(
+                stream: _commandes,
+                builder: (context, etat) => _ContenuSuivi(etat: etat),
               ),
             ),
           ],
@@ -33,14 +44,19 @@ class PageSuivi extends StatelessWidget {
 }
 
 class _ContenuSuivi extends StatelessWidget {
-  const _ContenuSuivi({required this.commande});
+  const _ContenuSuivi({required this.etat});
 
-  final Commande? commande;
+  final AsyncSnapshot<List<Commande>> etat;
+
+  /// Les commandes terminées restent visibles jusqu'à la fin de la journée.
+  static bool _aAfficher(Commande commande) =>
+      !commande.statut.estTerminee ||
+      Formats.memeJour(commande.creeLe, DateTime.now());
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final commande = this.commande;
+    final commandes = etat.data?.where(_aAfficher).toList();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -57,10 +73,36 @@ class _ContenuSuivi extends StatelessWidget {
               ?.copyWith(color: colors.onSurfaceVariant, height: 1.35),
         ),
         const SizedBox(height: 20),
-        if (commande == null)
+        if (etat.hasError)
+          Text(
+            'Impossible de charger tes commandes. Vérifie ta connexion.',
+            style: TextStyle(color: colors.error),
+          )
+        else if (commandes == null)
+          const Center(child: CircularProgressIndicator())
+        else if (commandes.isEmpty)
           _AucuneCommande()
-        else
-          _CommandeEnCours(commande: commande),
+        else ...[
+          for (final commande in commandes)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 28),
+              child: _CommandeEnCours(commande: commande),
+            ),
+          OutlinedButton.icon(
+            onPressed: () =>
+                Navigator.pushReplacementNamed(context, Routeur.routeOffres),
+            icon: const Icon(Icons.local_offer_outlined, size: 18),
+            label: const Text('Voir les offres du campus'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: colors.primary,
+              minimumSize: const Size.fromHeight(48),
+              side: BorderSide(color: colors.outlineVariant),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -112,10 +154,35 @@ class _CommandeEnCours extends StatelessWidget {
 
   final Commande commande;
 
+  /// Position de l'étape en cours ; au-delà de 3, tout est terminé.
+  int get _progression => switch (commande.statut) {
+    StatutCommande.attentePaiement || StatutCommande.confirmee => 1,
+    StatutCommande.enPreparation => 2,
+    StatutCommande.prete => 3,
+    StatutCommande.recuperee || StatutCommande.annulee => 4,
+  };
+
+  _EtatEtape _etape(int position) => position < _progression
+      ? _EtatEtape.terminee
+      : position == _progression
+      ? _EtatEtape.enCours
+      : _EtatEtape.aVenir;
+
+  String _information(String prix) => switch (commande.statut) {
+    StatutCommande.annulee =>
+      'Cette commande a été annulée par le comptoir. Tu n’as rien à régler.',
+    StatutCommande.recuperee => 'Commande récupérée. Bonne pause !',
+    StatutCommande.attentePaiement =>
+      'Le paiement ${commande.modePaiement.libelle} n’est pas connecté. Aucun paiement n’a été débité.',
+    _ => 'Tu régleras $prix au comptoir au moment du retrait.',
+  };
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final paiementMobile = commande.paiementMobile;
+    final statut = commande.statut;
+    final prix = Formats.xof(commande.montantXof);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -133,7 +200,7 @@ class _CommandeEnCours extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'COMMANDE  ·  ${commande.numero}',
+                      'COMMANDE  ·  ${commande.reference}',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: colors.onSecondaryContainer,
                         fontWeight: FontWeight.w800,
@@ -151,7 +218,7 @@ class _CommandeEnCours extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      paiementMobile ? 'PAIEMENT À FINALISER' : 'CONFIRMÉE',
+                      statut.libelle.toUpperCase(),
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: colors.primary,
                         fontWeight: FontWeight.w800,
@@ -163,7 +230,7 @@ class _CommandeEnCours extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                paiementMobile ? 'Commande enregistrée' : 'Commande confirmée',
+                commande.offre,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   color: colors.onSecondaryContainer,
                   fontWeight: FontWeight.w800,
@@ -198,7 +265,7 @@ class _CommandeEnCours extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    commande.prix,
+                    prix,
                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       color: colors.onSecondaryContainer,
                       fontWeight: FontWeight.w800,
@@ -209,35 +276,43 @@ class _CommandeEnCours extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 24),
-        Text(
-          'Avancement',
-          style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(color: colors.primary, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 15),
-        _EtapeSuivi(
-          titre: 'Commande enregistrée',
-          detail: commande.numero,
-          etat: _EtatEtape.terminee,
-          derniere: false,
-        ),
-        _EtapeSuivi(
-          titre: paiementMobile
-              ? 'Paiement ${commande.modePaiement.libelle} à finaliser'
-              : 'Commande transmise au comptoir',
-          detail: paiementMobile
-              ? 'Le paiement sera confirmé par le service mobile.'
-              : 'Paiement sur place au moment du retrait.',
-          etat: _EtatEtape.enCours,
-          derniere: false,
-        ),
-        _EtapeSuivi(
-          titre: 'Prête au comptoir',
-          detail: 'Présente le numéro ${commande.numero} au retrait',
-          etat: _EtatEtape.aVenir,
-          derniere: true,
-        ),
+        if (statut != StatutCommande.annulee) ...[
+          const SizedBox(height: 24),
+          Text(
+            'Avancement',
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(color: colors.primary, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 15),
+          _EtapeSuivi(
+            titre: 'Commande enregistrée',
+            detail: commande.reference,
+            etat: _EtatEtape.terminee,
+            derniere: false,
+          ),
+          _EtapeSuivi(
+            titre: statut == StatutCommande.attentePaiement
+                ? 'Paiement ${commande.modePaiement.libelle} à finaliser'
+                : 'Commande transmise au comptoir',
+            detail: paiementMobile
+                ? 'Le paiement sera confirmé par le service mobile.'
+                : 'Paiement sur place au moment du retrait.',
+            etat: _etape(1),
+            derniere: false,
+          ),
+          _EtapeSuivi(
+            titre: 'En préparation',
+            detail: 'Le comptoir prépare ta commande.',
+            etat: _etape(2),
+            derniere: false,
+          ),
+          _EtapeSuivi(
+            titre: 'Prête au comptoir',
+            detail: 'Présente le numéro ${commande.reference} au retrait',
+            etat: _etape(3),
+            derniere: true,
+          ),
+        ],
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(15),
@@ -252,29 +327,12 @@ class _CommandeEnCours extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  paiementMobile
-                      ? 'Le paiement ${commande.modePaiement.libelle} n’est pas connecté. Aucun paiement n’a été débité.'
-                      : 'Tu régleras ${commande.prix} au comptoir au moment du retrait.',
+                  _information(prix),
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: colors.onSurface, height: 1.4),
                 ),
               ),
             ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        OutlinedButton.icon(
-          onPressed: () =>
-              Navigator.pushReplacementNamed(context, Routeur.routeOffres),
-          icon: const Icon(Icons.local_offer_outlined, size: 18),
-          label: const Text('Voir les offres du campus'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: colors.primary,
-            minimumSize: const Size.fromHeight(48),
-            side: BorderSide(color: colors.outlineVariant),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
           ),
         ),
       ],

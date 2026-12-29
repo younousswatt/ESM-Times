@@ -1,6 +1,6 @@
+import 'package:esmtimes/components/passer_commande.dart';
+import 'package:esmtimes/models/commande.dart';
 import 'package:esmtimes/models/panier.dart';
-import 'package:esmtimes/services/commande_service.dart';
-import 'package:esmtimes/utils/routeur.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PagePanier extends StatefulWidget {
@@ -12,19 +12,16 @@ class PagePanier extends StatefulWidget {
 
 class _PagePanierState extends State<PagePanier> {
   // Valider la commande, vider le panier, puis ouvrir le suivi
-  void _commander(ModePaiement mode) {
-    CommandeService.valider(
+  Future<void> _commander(ModePaiement mode) async {
+    final envoyee = await passerCommande(
+      context,
       offre: 'Ma commande',
       articles: panier.map((p) => p['nom']).join(', '),
-      prix: '${total()} F CFA',
+      montantXof: total(),
       modePaiement: mode,
     );
-    panier.clear();
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      Routeur.routeSuivi,
-      (route) => false,
-    );
+    // En cas d'échec, le panier est gardé pour réessayer.
+    if (envoyee) panier.clear();
   }
 
   @override

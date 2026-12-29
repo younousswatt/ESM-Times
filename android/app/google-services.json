@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "528559214246",
+    "project_id": "esm-times",
+    "storage_bucket": "esm-times.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:528559214246:android:25c4cc9a053d86c49fae67",
+        "android_client_info": {
+          "package_name": "com.example.esmtimes"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDEKf1T7KZIxS3BhkWCz6eL_d0TRl6ajrA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

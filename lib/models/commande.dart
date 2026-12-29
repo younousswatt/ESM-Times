@@ -1,0 +1,89 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+enum ModePaiement {
+  wave('WAVE', 'Wave'),
+  orangeMoney('ORANGE_MONEY', 'Orange Money'),
+  surPlace('SUR_PLACE', 'Sur place');
+
+  const ModePaiement(this.code, this.libelle);
+
+  /// Valeur enregistrée dans Firestore (voir `backend.md`).
+  final String code;
+  final String libelle;
+}
+
+enum StatutCommande {
+  attentePaiement('ATTENTE_PAIEMENT', 'Paiement à finaliser'),
+  confirmee('CONFIRMEE', 'Confirmée'),
+  enPreparation('EN_PREPARATION', 'En préparation'),
+  prete('PRETE', 'Prête'),
+  recuperee('RECUPEREE', 'Récupérée'),
+  annulee('ANNULEE', 'Annulée');
+
+  const StatutCommande(this.code, this.libelle);
+
+  /// Valeur enregistrée dans Firestore (voir `backend.md`).
+  final String code;
+  final String libelle;
+
+  bool get estTerminee => this == recuperee || this == annulee;
+
+  /// Étape suivante au comptoir, ou `null` s'il n'y en a pas. Les règles
+  /// Firestore n'acceptent que ces changements, plus l'annulation.
+  StatutCommande? get suivant => switch (this) {
+    confirmee => enPreparation,
+    enPreparation => prete,
+    prete => recuperee,
+    attentePaiement || recuperee || annulee => null,
+  };
+
+  bool get estAnnulable =>
+      this == attentePaiement || this == confirmee || this == enPreparation;
+}
+
+class Commande {
+  const Commande({
+    required this.id,
+    required this.reference,
+    required this.nomEtudiant,
+    required this.offre,
+    required this.articles,
+    required this.montantXof,
+    required this.modePaiement,
+    required this.statut,
+    required this.creeLe,
+  });
+
+  factory Commande.depuisDonnees(String id, Map<String, dynamic> donnees) {
+    return Commande(
+      id: id,
+      reference: donnees['reference'] as String,
+      nomEtudiant: donnees['nomEtudiant'] as String,
+      offre: donnees['titreOffre'] as String,
+      articles: donnees['articles'] as String,
+      montantXof: (donnees['montantTotalXof'] as num).toInt(),
+      modePaiement: ModePaiement.values.firstWhere(
+        (mode) => mode.code == donnees['moyenPaiement'],
+      ),
+      statut: StatutCommande.values.firstWhere(
+        (statut) => statut.code == donnees['statutCommande'],
+      ),
+      // L'heure du serveur manque tant que l'écriture n'est pas confirmée.
+      creeLe:
+          (donnees['creeLe'] as Timestamp?)?.toDate().toLocal() ??
+          DateTime.now(),
+    );
+  }
+
+  final String id;
+  final String reference;
+  final String nomEtudiant;
+  final String offre;
+  final String articles;
+  final int montantXof;
+  final ModePaiement modePaiement;
+  final StatutCommande statut;
+  final DateTime creeLe;
+
+  bool get paiementMobile => modePaiement != ModePaiement.surPlace;
+}

@@ -1,8 +1,57 @@
 # Spécification backend — ESM'Times
 
-> Document de préparation : aucun des endpoints ou modèles ci-dessous n’est
-> encore implémenté. Le backend, sa base de données et le fournisseur
-> d’authentification restent à choisir.
+> Les comptes et les commandes fonctionnent déjà avec Firebase : voir
+> « Déjà en place avec Firebase ». Le reste (API, catalogue, stock, créneaux,
+> paiements) est une spécification à préparer, pas encore implémentée.
+
+## Déjà en place avec Firebase
+
+L’application parle directement à Firebase Auth et à Firestore, sans serveur
+intermédiaire. Les règles de [`firestore.rules`](./firestore.rules) contrôlent
+chaque lecture et chaque écriture.
+
+### `utilisateurs/{uid}`
+
+| Champ | Contenu |
+| --- | --- |
+| `nom`, `email` | Identité du compte |
+| `role` | `etudiant` ou `restaurateur` |
+| `creeLe` | Heure du serveur |
+
+Chacun ne lit que sa fiche. L’inscription impose `etudiant` ; le rôle
+`restaurateur` s’attribue uniquement depuis la console Firebase.
+
+### `commandes/{identifiant}`
+
+| Champ | Contenu |
+| --- | --- |
+| `reference` | `ESM-` suivi de 5 caractères tirés au hasard par l’application |
+| `identifiantEtudiant`, `nomEtudiant` | Étudiant connecté, vérifié par les règles |
+| `titreOffre`, `articles` | Textes au moment de la commande |
+| `montantTotalXof` | Entier |
+| `moyenPaiement`, `statutPaiement`, `statutCommande` | Valeurs décrites plus bas |
+| `creeLe`, `misAJourLe` | Heure du serveur |
+
+Un étudiant ne lit que ses commandes ; le restaurateur les lit toutes et ne peut
+modifier que leur statut, en suivant ces passages :
+
+| Statut actuel | Statuts possibles |
+| --- | --- |
+| `ATTENTE_PAIEMENT` | `ANNULEE` |
+| `CONFIRMEE` | `EN_PREPARATION`, `ANNULEE` |
+| `EN_PREPARATION` | `PRETE`, `ANNULEE` |
+| `PRETE` | `RECUPEREE` |
+
+### Limites connues
+
+- Le prix et les articles viennent de l’application : une version modifiée
+  pourrait les falsifier. Il faut un serveur (par exemple Cloud Functions) qui
+  recalcule le total avant une vraie mise en service.
+- Aucun paiement mobile n’est branché : les commandes Wave et Orange Money
+  restent en `ATTENTE_PAIEMENT` et ne peuvent qu’être annulées.
+- L’unicité de `reference` n’est pas garantie ; l’identifiant du document, lui,
+  est unique.
+- L’écran du restaurateur charge les 200 dernières commandes.
 
 ## Objectifs
 
@@ -283,7 +332,7 @@ une réponse API au mobile.
 | Application actuelle | Remplacement backend |
 | --- | --- |
 | Formules définies dans `PageOffres` | `GET /api/v1/offres` |
-| Service de commande conservé en mémoire | `POST /api/v1/commandes` puis `GET /api/v1/commandes/en-cours` |
-| Numéro `ESM-…` incrémenté en mémoire | `reference` générée et persistée par le serveur |
+| Commandes écrites directement dans Firestore | `POST /api/v1/commandes`, avec prix recalculé par le serveur |
+| Numéro `ESM-…` tiré au hasard par l’application | `reference` générée et garantie unique par le serveur |
 | Statut paiement mobile affiché comme en attente | Session fournisseur + webhook signé + relecture de commande |
 | Résumé et lignes codés dans `PageHistorique` | `GET /api/v1/commandes` paginé et agrégats calculés côté serveur |
