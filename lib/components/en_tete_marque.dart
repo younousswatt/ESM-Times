@@ -69,20 +69,6 @@ class EnTeteMarque extends StatelessWidget {
             const SizedBox(width: 4),
           ],
           const BoutonProfil(),
-          IconButton(
-            tooltip: Theme.of(context).brightness == Brightness.dark
-                ? 'Passer en mode clair'
-                : 'Passer en mode sombre',
-            visualDensity: VisualDensity.compact,
-            onPressed: () =>
-                ThemePerso.basculerMode(Theme.of(context).brightness),
-            icon: Icon(
-              Theme.of(context).brightness == Brightness.dark
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
-            ),
-            color: colors.primary,
-          ),
           // Seulement pour le restaurateur (l'étudiant passe par le profil)
           if (AuthService.instance.utilisateur.value?.estRestaurateur ?? false)
             const BoutonDeconnexion(),
