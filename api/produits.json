@@ -8,10 +8,17 @@
   {"nom": "Pain omelette", "categorie": "Pains", "prix": 600, "image": "pain_omelette.jpeg"},
   {"nom": "Croissant beurre", "categorie": "Viennoiseries", "prix": 600, "image": "croissant.jpeg"},
   {"nom": "Pain au chocolat", "categorie": "Viennoiseries", "prix": 700, "image": "pain_chocolat.jpeg"},
-  {"nom": "Beignets", "categorie": "Viennoiseries", "prix": 200, "image": "beignets.jpeg"},
-  {"nom": "Jus de bissap", "categorie": "Boissons", "prix": 800, "image": "bissap.jpeg"},
+  {"nom": "Beignets", "categorie": "Viennoiseries", "prix": 75, "image": "beignets.jpeg"},
+  {"nom": "Jus de bissap", "categorie": "Boissons", "prix": 300, "image": "bissap.jpeg"},
+  {"nom": "Coca-Cola", "categorie": "Boissons", "prix": 300, "image": "coca_cola.jpeg"},
+  {"nom": "Sprite", "categorie": "Boissons", "prix": 300, "image": "sprite.jpeg"},
+  {"nom": "Fanta", "categorie": "Boissons", "prix": 300, "image": "fanta.jpeg"},
+  {"nom": "Eau en bouteille", "categorie": "Boissons", "prix": 150, "image": "eau_bouteille.jpeg"},
+  {"nom": "Eau en sachet", "categorie": "Boissons", "prix": 50, "image": "eau_sachet.jpeg"},
   {"nom": "Biscream", "categorie": "Biscuits", "prix": 150, "image": "biscream.jpeg"},
   {"nom": "Ikram", "categorie": "Biscuits", "prix": 200, "image": "ikram.jpeg"},
   {"nom": "Bonbons", "categorie": "Douceurs", "prix": 25, "image": "bonbons.jpeg"},
   {"nom": "Chewing-gums", "categorie": "Douceurs", "prix": 25, "image": "chewing_gums.jpeg"}
 ]
+
+
