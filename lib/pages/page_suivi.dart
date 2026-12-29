@@ -1,5 +1,6 @@
 import 'package:esmtimes/components/en_tete_marque.dart';
 import 'package:esmtimes/components/navbar.dart';
+import 'package:esmtimes/components/paiement_mobile.dart';
 import 'package:esmtimes/models/commande.dart';
 import 'package:esmtimes/services/auth_service.dart';
 import 'package:esmtimes/services/commande_service.dart';
@@ -170,10 +171,15 @@ class _CommandeEnCours extends StatelessWidget {
 
   String _information(String prix) => switch (commande.statut) {
     StatutCommande.annulee =>
-      'Cette commande a été annulée par le comptoir. Tu n’as rien à régler.',
+      commande.payee || commande.referencePaiement != null
+          ? 'Cette commande a été annulée par le comptoir. Si tu as déjà payé, demande ton remboursement au comptoir.'
+          : 'Cette commande a été annulée par le comptoir. Tu n’as rien à régler.',
     StatutCommande.recuperee => 'Commande récupérée. Bonne pause !',
     StatutCommande.attentePaiement =>
-      'Le paiement ${commande.modePaiement.libelle} n’est pas connecté. Aucun paiement n’a été débité.',
+      commande.referencePaiement == null
+          ? 'L’application ne débite rien : c’est toi qui envoies l’argent.'
+          : 'Le comptoir vérifie ton paiement. Ta commande sera ensuite préparée.',
+    _ when commande.payee => 'Ton paiement de $prix est bien reçu.',
     _ => 'Tu régleras $prix au comptoir au moment du retrait.',
   };
 
@@ -276,6 +282,10 @@ class _CommandeEnCours extends StatelessWidget {
             ],
           ),
         ),
+        if (statut == StatutCommande.attentePaiement) ...[
+          const SizedBox(height: 16),
+          PaiementMobile(key: ValueKey(commande.id), commande: commande),
+        ],
         if (statut != StatutCommande.annulee) ...[
           const SizedBox(height: 24),
           Text(
@@ -294,8 +304,10 @@ class _CommandeEnCours extends StatelessWidget {
             titre: statut == StatutCommande.attentePaiement
                 ? 'Paiement ${commande.modePaiement.libelle} à finaliser'
                 : 'Commande transmise au comptoir',
-            detail: paiementMobile
-                ? 'Le paiement sera confirmé par le service mobile.'
+            detail: commande.payee
+                ? 'Paiement ${commande.modePaiement.libelle} reçu.'
+                : paiementMobile
+                ? 'Le comptoir confirme dès que l’argent est reçu.'
                 : 'Paiement sur place au moment du retrait.',
             etat: _etape(1),
             derniere: false,

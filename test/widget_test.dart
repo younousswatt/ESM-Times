@@ -105,24 +105,68 @@ void main() {
     expect(find.text('Aucune commande en cours'), findsOneWidget);
   });
 
-  testWidgets('le suivi garde les paiements mobiles en attente', (
+  testWidgets('un paiement Wave attend la vérification du comptoir', (
     tester,
   ) async {
+    final firestore = await connecterEnTest();
+    await firestore.doc('parametres/cafeteria').set({'numeroWave': '77 000 00'});
     await avecOffres(tester, () async {
       await tester.tap(find.byIcon(Icons.add).last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Panier · 1 · 300 F CFA'));
       await tester.pumpAndSettle();
+      // Sans numéro, Orange Money n'est pas proposé.
+      expect(find.text('Orange Money (pas disponible)'), findsOneWidget);
       await tester.tap(find.text('Wave'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Fanta × 1'), findsOneWidget);
       expect(find.text('PAIEMENT À FINALISER'), findsOneWidget);
-      expect(
-        find.textContaining('Aucun paiement n’a été débité.'),
-        findsOneWidget,
-      );
-      expect(find.text('Wave'), findsOneWidget);
+      expect(find.text('1. Envoie 300 F CFA au 77 000 00.'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('champ-reference')), 'T-4821');
+      await tester.tap(find.byKey(const Key('envoyer-reference')));
+      await tester.pumpAndSettle();
+
+      final commande =
+          (await firestore.collection('commandes').get()).docs.single;
+      expect(commande['referencePaiement'], 'T-4821');
+      // L'étudiant ne se déclare pas payé lui-même.
+      expect(commande['statutPaiement'], 'EN_ATTENTE');
+      expect(find.textContaining('Le comptoir vérifie'), findsOneWidget);
+    });
+  });
+
+  testWidgets('cafétéria fermée : le panier ne peut pas être commandé', (
+    tester,
+  ) async {
+    final firestore = await connecterEnTest();
+    await firestore.doc('parametres/cafeteria').set({'ouverte': false});
+    await avecOffres(tester, () async {
+      expect(find.textContaining('La cafétéria est fermée'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.add).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Panier · 1 · 300 F CFA'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sur place'), findsNothing);
+    });
+  });
+
+  testWidgets('le menu du restaurateur remplace la carte de base', (
+    tester,
+  ) async {
+    final firestore = await connecterEnTest();
+    for (final (nom, disponible) in [('Tiakry', true), ('Fataya', false)]) {
+      await firestore.collection('produits').add({
+        'nom': nom,
+        'categorie': 'Douceurs',
+        'prix': 400,
+        'image': 'bonbons.jpeg',
+        'disponible': disponible,
+      });
+    }
+    await avecOffres(tester, () async {
+      expect(find.text('Tiakry'), findsOneWidget);
+      expect(find.text('Fataya'), findsNothing);
+      expect(find.text('Beignets'), findsNothing);
     });
   });
 
