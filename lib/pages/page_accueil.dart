@@ -245,7 +245,7 @@ class _PageAccueilState extends State<PageAccueil> {
           ? null
           : FloatingActionButton.extended(
               onPressed: _ouvrirPanier,
-              icon: const Icon(Icons.shopping_bag_outlined),
+              icon: const Icon(Icons.shopping_cart),
               label: Text('Panier · ${panier.length} · ${total()} F CFA'),
             ),
       bottomNavigationBar: const NavBar(currentIndex: 0),
