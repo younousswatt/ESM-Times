@@ -1,8 +1,8 @@
 # Spécification backend — ESM'Times
 
 > Les comptes et les commandes fonctionnent déjà avec Firebase : voir
-> « Déjà en place avec Firebase ». Le reste (API, catalogue, stock, créneaux,
-> paiements) est une spécification à préparer, pas encore implémentée.
+> « Déjà en place avec Firebase », comme le menu. Le reste (API, stock, créneaux,
+> paiement automatique) est une spécification à préparer, pas encore implémentée.
 
 ## Déjà en place avec Firebase
 
@@ -16,9 +16,11 @@ chaque lecture et chaque écriture.
 | --- | --- |
 | `nom`, `email` | Identité du compte |
 | `role` | `etudiant` ou `restaurateur` |
+| `avatar` | Facultatif : code d’un emoji de `lib/models/avatar.dart` |
 | `creeLe` | Heure du serveur |
 
-Chacun ne lit que sa fiche. L’inscription impose `etudiant` ; le rôle
+Chacun ne lit que sa fiche et n’en modifie que `nom` et `avatar`. Un étudiant
+peut la supprimer avec son compte. L’inscription impose `etudiant` ; le rôle
 `restaurateur` s’attribue uniquement depuis la console Firebase.
 
 ### `commandes/{identifiant}`
@@ -30,6 +32,7 @@ Chacun ne lit que sa fiche. L’inscription impose `etudiant` ; le rôle
 | `titreOffre`, `articles` | Textes au moment de la commande |
 | `montantTotalXof` | Entier |
 | `moyenPaiement`, `statutPaiement`, `statutCommande` | Valeurs décrites plus bas |
+| `referencePaiement` | Facultatif : référence du transfert saisie par l’étudiant |
 | `creeLe`, `misAJourLe` | Heure du serveur |
 
 Un étudiant ne lit que ses commandes ; le restaurateur les lit toutes et ne peut
@@ -37,7 +40,7 @@ modifier que leur statut, en suivant ces passages :
 
 | Statut actuel | Statuts possibles |
 | --- | --- |
-| `ATTENTE_PAIEMENT` | `ANNULEE` |
+| `ATTENTE_PAIEMENT` | `CONFIRMEE` (paiement reçu), `ANNULEE` |
 | `CONFIRMEE` | `EN_PREPARATION`, `ANNULEE` |
 | `EN_PREPARATION` | `PRETE`, `ANNULEE` |
 | `PRETE` | `RECUPEREE` |
@@ -47,11 +50,17 @@ modifier que leur statut, en suivant ces passages :
 - Le prix et les articles viennent de l’application : une version modifiée
   pourrait les falsifier. Il faut un serveur (par exemple Cloud Functions) qui
   recalcule le total avant une vraie mise en service.
-- Aucun paiement mobile n’est branché : les commandes Wave et Orange Money
-  restent en `ATTENTE_PAIEMENT` et ne peuvent qu’être annulées.
+- Le paiement mobile est manuel : l’étudiant envoie l’argent et saisit une
+  `referencePaiement`, le restaurateur vérifie sur son téléphone puis confirme
+  (`statutPaiement` passe à `PAYE`, `statutCommande` à `CONFIRMEE`). Le débit
+  automatique demande un compte marchand et un serveur.
+- Un remboursement se fait hors de l’application.
 - L’unicité de `reference` n’est pas garantie ; l’identifiant du document, lui,
   est unique.
-- L’écran du restaurateur charge les 200 dernières commandes.
+- L’écran du restaurateur charge les 200 dernières commandes, et celles des 30
+  derniers jours pour les ventes.
+- Le menu et les réglages sont dans `produits` et `parametres/cafeteria`. Seul le
+  restaurateur les modifie (voir `firestore.rules`).
 
 ## Objectifs
 

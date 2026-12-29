@@ -107,6 +107,48 @@ void main() {
     );
   });
 
+  test('le profil suit les changements faits dans Firestore', () async {
+    await creerProfil('etudiant');
+    final service = AuthService(
+      auth: authAvecCompte(connecte: true),
+      firestore: firestore,
+    );
+    await service.restaurerSession();
+
+    await firestore.doc('utilisateurs/u1').update({'nom': 'Awa Diallo'});
+    await pumpEventQueue();
+    expect(service.utilisateur.value?.nom, 'Awa Diallo');
+  });
+
+  test('un profil supprimé ailleurs ferme la session', () async {
+    await creerProfil('etudiant');
+    final auth = authAvecCompte(connecte: true);
+    final service = AuthService(auth: auth, firestore: firestore);
+    await service.restaurerSession();
+
+    await firestore.doc('utilisateurs/u1').delete();
+    await pumpEventQueue();
+    expect(service.utilisateur.value, isNull);
+    expect(auth.currentUser, isNull);
+  });
+
+  test('un mauvais mot de passe ne supprime pas le compte', () async {
+    await creerProfil('etudiant');
+    final auth = authAvecCompte(connecte: true);
+    final service = AuthService(auth: auth, firestore: firestore);
+    await service.restaurerSession();
+    whenCalling(Invocation.method(#reauthenticateWithCredential, null))
+        .on(auth.currentUser!)
+        .thenThrow(FirebaseAuthException(code: 'invalid-credential'));
+
+    await expectLater(
+      service.supprimerCompte('faux'),
+      erreur('Mot de passe incorrect.'),
+    );
+    expect((await firestore.doc('utilisateurs/u1').get()).exists, isTrue);
+    expect(service.utilisateur.value?.nom, 'Awa');
+  });
+
   test('la session est restaurée puis fermée', () async {
     await creerProfil('etudiant');
     final auth = authAvecCompte(connecte: true);

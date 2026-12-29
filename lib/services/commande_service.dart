@@ -78,6 +78,38 @@ class CommandeService {
     }
   }
 
+  /// L'étudiant indique la [reference] de son transfert Wave ou Orange Money.
+  Future<void> declarerPaiement(Commande commande, String reference) =>
+      _modifierImpayee(commande, {'referencePaiement': reference.trim()});
+
+  /// Le restaurateur a bien reçu l'argent : la commande peut être préparée.
+  Future<void> confirmerPaiement(Commande commande) => _modifierImpayee(
+    commande,
+    {'statutPaiement': 'PAYE', 'statutCommande': StatutCommande.confirmee.code},
+  );
+
+  Future<void> _modifierImpayee(
+    Commande commande,
+    Map<String, dynamic> changements,
+  ) async {
+    final document = _commandes.doc(commande.id);
+    final change = await _executer((transaction) async {
+      final actuel = await transaction.get(document);
+      if (actuel.data()?['statutCommande'] !=
+          StatutCommande.attentePaiement.code) {
+        return false;
+      }
+      transaction.update(document, {
+        ...changements,
+        'misAJourLe': FieldValue.serverTimestamp(),
+      });
+      return true;
+    });
+    if (!change) {
+      throw const ErreurCommande('Cette commande vient d’être modifiée.');
+    }
+  }
+
   /// Commandes de l'étudiant en temps réel, la plus récente en premier.
   Stream<List<Commande>> commandesDe(String identifiantEtudiant) => _commandes
       .where('identifiantEtudiant', isEqualTo: identifiantEtudiant)
@@ -93,6 +125,13 @@ class CommandeService {
   Stream<List<Commande>> commandesRecues() => _commandes
       .orderBy('creeLe', descending: true)
       .limit(200)
+      .snapshots()
+      .map(_lire);
+
+  /// Toutes les commandes passées depuis [debut], pour le bilan des ventes.
+  Stream<List<Commande>> commandesDepuis(DateTime debut) => _commandes
+      .where('creeLe', isGreaterThanOrEqualTo: Timestamp.fromDate(debut))
+      .orderBy('creeLe', descending: true)
       .snapshots()
       .map(_lire);
 

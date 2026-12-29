@@ -1,5 +1,6 @@
 import 'package:esmtimes/components/en_tete_marque.dart';
 import 'package:esmtimes/components/navbar.dart';
+import 'package:esmtimes/components/paiement_mobile.dart';
 import 'package:esmtimes/models/commande.dart';
 import 'package:esmtimes/services/auth_service.dart';
 import 'package:esmtimes/services/commande_service.dart';
@@ -170,10 +171,15 @@ class _CommandeEnCours extends StatelessWidget {
 
   String _information(String prix) => switch (commande.statut) {
     StatutCommande.annulee =>
-      'Cette commande a été annulée par le comptoir. Tu n’as rien à régler.',
+      commande.payee || commande.referencePaiement != null
+          ? 'Cette commande a été annulée par le comptoir. Si tu as déjà payé, demande ton remboursement au comptoir.'
+          : 'Cette commande a été annulée par le comptoir. Tu n’as rien à régler.',
     StatutCommande.recuperee => 'Commande récupérée. Bonne pause !',
     StatutCommande.attentePaiement =>
-      'Le paiement ${commande.modePaiement.libelle} n’est pas connecté. Aucun paiement n’a été débité.',
+      commande.referencePaiement == null
+          ? 'L’application ne débite rien : c’est toi qui envoies l’argent.'
+          : 'Le comptoir vérifie ton paiement. Ta commande sera ensuite préparée.',
+    _ when commande.payee => 'Ton paiement de $prix est bien reçu.',
     _ => 'Tu régleras $prix au comptoir au moment du retrait.',
   };
 
@@ -276,6 +282,10 @@ class _CommandeEnCours extends StatelessWidget {
             ],
           ),
         ),
+        if (statut == StatutCommande.attentePaiement) ...[
+          const SizedBox(height: 16),
+          PaiementMobile(key: ValueKey(commande.id), commande: commande),
+        ],
         if (statut != StatutCommande.annulee) ...[
           const SizedBox(height: 24),
           Text(
@@ -294,8 +304,10 @@ class _CommandeEnCours extends StatelessWidget {
             titre: statut == StatutCommande.attentePaiement
                 ? 'Paiement ${commande.modePaiement.libelle} à finaliser'
                 : 'Commande transmise au comptoir',
-            detail: paiementMobile
-                ? 'Le paiement sera confirmé par le service mobile.'
+            detail: commande.payee
+                ? 'Paiement ${commande.modePaiement.libelle} reçu.'
+                : paiementMobile
+                ? 'Le comptoir confirme dès que l’argent est reçu.'
                 : 'Paiement sur place au moment du retrait.',
             etat: _etape(1),
             derniere: false,
@@ -365,70 +377,73 @@ class _EtapeSuivi extends StatelessWidget {
       _EtatEtape.aVenir => Icons.storefront_outlined,
     };
 
-    return SizedBox(
-      height: 76,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 34,
-            child: Column(
-              children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: active ? colors.primary : colors.surface,
-                    border: Border.all(
-                      color: active ? colors.primary : colors.outlineVariant,
-                      width: 1.5,
-                    ),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 16,
-                    color: active ? colors.onPrimary : colors.onSurfaceVariant,
-                  ),
-                ),
-                if (!derniere)
-                  Expanded(
-                    child: Container(
-                      width: 2,
-                      margin: const EdgeInsets.symmetric(vertical: 3),
-                      color: etat == _EtatEtape.terminee
-                          ? colors.primary
-                          : colors.outlineVariant,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 1),
+    // L'étape grandit si le texte passe à la ligne (grande police, petit écran).
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 76),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 34,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    titre,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: active ? colors.primary : colors.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: active ? colors.primary : colors.surface,
+                      border: Border.all(
+                        color: active ? colors.primary : colors.outlineVariant,
+                        width: 1.5,
+                      ),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 16,
+                      color: active ? colors.onPrimary : colors.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    detail,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: colors.onSurfaceVariant),
-                  ),
+                  if (!derniere)
+                    Expanded(
+                      child: Container(
+                        width: 2,
+                        margin: const EdgeInsets.symmetric(vertical: 3),
+                        color: etat == _EtatEtape.terminee
+                            ? colors.primary
+                            : colors.outlineVariant,
+                      ),
+                    ),
                 ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 1, bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      titre,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: active ? colors.primary : colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      detail,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
