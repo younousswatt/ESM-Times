@@ -141,7 +141,8 @@ void main() {
   ) async {
     expect(ThemePerso.modeClair.scaffoldBackgroundColor, Colors.white);
     expect(ThemePerso.modeSombre.scaffoldBackgroundColor, Colors.black);
-    ThemePerso.modeSelection.value = ThemeMode.light;
+    // Le thème clair est celui du premier lancement.
+    expect(ThemePerso.modeSelection.value, ThemeMode.light);
 
     await tester.pumpWidget(
       ValueListenableBuilder<ThemeMode>(
@@ -160,6 +161,6 @@ void main() {
     expect(ThemePerso.modeSelection.value, ThemeMode.dark);
     expect(find.byTooltip('Passer en mode clair'), findsOneWidget);
 
-    ThemePerso.modeSelection.value = ThemeMode.system;
+    ThemePerso.modeSelection.value = ThemeMode.light;
   });
 }

@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 abstract class ThemePerso {
+  /// Clair au départ ; l'utilisateur peut passer au sombre.
   static final ValueNotifier<ThemeMode> modeSelection = ValueNotifier(
-    ThemeMode.system,
+    ThemeMode.light,
   );
 
   static void basculerMode(Brightness luminositeActuelle) {
