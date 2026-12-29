@@ -2,6 +2,7 @@ import 'package:esmtimes/pages/page_accueil.dart';
 import 'package:esmtimes/pages/page_connexion.dart';
 import 'package:esmtimes/pages/page_inscription.dart';
 import 'package:esmtimes/services/auth_service.dart';
+import 'package:esmtimes/services/cafeteria_service.dart';
 import 'package:esmtimes/utils/routeur.dart';
 import 'package:esmtimes/utils/theme_perso.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -32,6 +33,7 @@ void main() {
           .thenThrow(FirebaseAuthException(code: erreurConnexion));
     }
     AuthService.instance = AuthService(auth: auth, firestore: firestore);
+    CafeteriaService.instance = CafeteriaService(firestore: firestore);
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemePerso.modeClair,
