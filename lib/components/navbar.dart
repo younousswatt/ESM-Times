@@ -23,7 +23,10 @@ class NavBar extends StatelessWidget {
         Navigator.pushReplacementNamed(context, _routes[i]);
       },
       destinations: const [
-        NavigationDestination(icon: Icon(Icons.restaurant_menu), label: 'Menu'),
+        NavigationDestination(
+          icon: Icon(Icons.home_outlined), 
+          selectedIcon: Icon(Icons.home),
+          label: 'Accueil'),
         NavigationDestination(
           icon: Icon(Icons.local_offer_outlined),
           selectedIcon: Icon(Icons.local_offer),
@@ -34,7 +37,9 @@ class NavBar extends StatelessWidget {
           selectedIcon: Icon(Icons.receipt_long),
           label: 'Suivi',
         ),
-        NavigationDestination(icon: Icon(Icons.history), label: 'Historique'),
+        NavigationDestination(
+          icon: Icon(Icons.history), 
+          label: 'Historique'),
       ],
     );
   }

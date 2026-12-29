@@ -11,12 +11,25 @@ class PagePanier extends StatefulWidget {
 }
 
 class _PagePanierState extends State<PagePanier> {
+  // Regrouper les produits identiques : nom -> liste des exemplaires
+  Map<String, List<Map<String, dynamic>>> grouper() {
+    final Map<String, List<Map<String, dynamic>>> groupes = {};
+    for (final p in panier) {
+      groupes.putIfAbsent(p['nom'] as String, () => []).add(p);
+    }
+    return groupes;
+  }
+
   // Valider la commande, vider le panier, puis ouvrir le suivi
   Future<void> _commander(ModePaiement mode) async {
     final envoyee = await passerCommande(
       context,
       offre: 'Ma commande',
-      articles: panier.map((p) => p['nom']).join(', '),
+      // Exemple : "Beignets × 4, Fanta × 1"
+      articles: grouper()
+          .entries
+          .map((g) => '${g.key} × ${g.value.length}')
+          .join(', '),
       montantXof: total(),
       modePaiement: mode,
     );
@@ -33,14 +46,26 @@ class _PagePanierState extends State<PagePanier> {
         children: [
           if (panier.isEmpty) const Center(child: Text('Ton panier est vide')),
 
-          // Les produits du panier
-          for (int i = 0; i < panier.length; i++)
+          // Une seule ligne par produit, avec sa quantité
+          for (final g in grouper().values)
             ListTile(
-              title: Text(panier[i]['nom']),
-              subtitle: Text('${panier[i]['prix']} F CFA'),
-              trailing: IconButton(
-                icon: const Icon(Icons.delete),
-                onPressed: () => setState(() => panier.removeAt(i)),
+              title: Text('${g.first['nom']} × ${g.length}'),
+              subtitle: Text('${(g.first['prix'] as int) * g.length} F CFA'),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Retirer un',
+                    icon: const Icon(Icons.remove),
+                    onPressed: () => setState(
+                        () => panier.removeAt(panier.lastIndexOf(g.last))),
+                  ),
+                  IconButton(
+                    tooltip: 'Ajouter un',
+                    icon: const Icon(Icons.add),
+                    onPressed: () => setState(() => panier.add(g.first)),
+                  ),
+                ],
               ),
             ),
 

@@ -4,6 +4,7 @@ import 'package:esmtimes/pages/page_panier.dart';
 import 'package:esmtimes/services/api_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:esmtimes/models/panier.dart';
+import 'package:esmtimes/utils/routeur.dart';
 
 class PageAccueil extends StatefulWidget {
   const PageAccueil({super.key});
@@ -226,6 +227,14 @@ class _PageAccueilState extends State<PageAccueil> {
                       physics: const NeverScrollableScrollPhysics(),
                       children: [for (final p in _produits) _carte(p)],
                     ),
+                                    const SizedBox(height: 20),
+                    // Bouton vers la page Offres
+                    FilledButton.icon(
+                      onPressed: () => Navigator.pushReplacementNamed(
+                          context, Routeur.routeOffres),
+                      icon: const Icon(Icons.local_offer_outlined),
+                      label: const Text('Voir toutes les offres'),
+                    ),  
                 ],
               ),
             ),
@@ -236,7 +245,7 @@ class _PageAccueilState extends State<PageAccueil> {
           ? null
           : FloatingActionButton.extended(
               onPressed: _ouvrirPanier,
-              icon: const Icon(Icons.shopping_bag_outlined),
+              icon: const Icon(Icons.shopping_cart),
               label: Text('Panier · ${panier.length} · ${total()} F CFA'),
             ),
       bottomNavigationBar: const NavBar(currentIndex: 0),
