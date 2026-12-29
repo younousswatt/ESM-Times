@@ -365,70 +365,73 @@ class _EtapeSuivi extends StatelessWidget {
       _EtatEtape.aVenir => Icons.storefront_outlined,
     };
 
-    return SizedBox(
-      height: 76,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 34,
-            child: Column(
-              children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: active ? colors.primary : colors.surface,
-                    border: Border.all(
-                      color: active ? colors.primary : colors.outlineVariant,
-                      width: 1.5,
-                    ),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 16,
-                    color: active ? colors.onPrimary : colors.onSurfaceVariant,
-                  ),
-                ),
-                if (!derniere)
-                  Expanded(
-                    child: Container(
-                      width: 2,
-                      margin: const EdgeInsets.symmetric(vertical: 3),
-                      color: etat == _EtatEtape.terminee
-                          ? colors.primary
-                          : colors.outlineVariant,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 1),
+    // L'étape grandit si le texte passe à la ligne (grande police, petit écran).
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 76),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 34,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    titre,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: active ? colors.primary : colors.onSurfaceVariant,
-                      fontWeight: FontWeight.w700,
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: active ? colors.primary : colors.surface,
+                      border: Border.all(
+                        color: active ? colors.primary : colors.outlineVariant,
+                        width: 1.5,
+                      ),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 16,
+                      color: active ? colors.onPrimary : colors.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    detail,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: colors.onSurfaceVariant),
-                  ),
+                  if (!derniere)
+                    Expanded(
+                      child: Container(
+                        width: 2,
+                        margin: const EdgeInsets.symmetric(vertical: 3),
+                        color: etat == _EtatEtape.terminee
+                            ? colors.primary
+                            : colors.outlineVariant,
+                      ),
+                    ),
                 ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 1, bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      titre,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: active ? colors.primary : colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      detail,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: colors.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
