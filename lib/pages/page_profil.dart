@@ -1,6 +1,6 @@
 import 'package:esmtimes/components/avatar_profil.dart';
 import 'package:esmtimes/components/barre_profil.dart';
-import 'package:esmtimes/models/panier.dart';
+import 'package:esmtimes/components/bouton_deconnexion.dart';
 import 'package:esmtimes/models/utilisateur.dart';
 import 'package:esmtimes/services/auth_service.dart';
 import 'package:esmtimes/utils/routeur.dart';
@@ -46,6 +46,38 @@ class PageProfil extends StatelessWidget {
         subtitle: Text(valeur),
       ),
     );
+  }
+
+  // Firebase envoie un lien sécurisé pour choisir un nouveau mot de passe
+  Future<void> _changerMotDePasse(BuildContext context, String email) async {
+    final messages = ScaffoldMessenger.of(context);
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Changer mon mot de passe'),
+        content: Text('Un lien sera envoyé à $email.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Envoyer le lien'),
+          ),
+        ],
+      ),
+    );
+    if (confirme != true) return;
+
+    String resultat;
+    try {
+      await AuthService.instance.reinitialiserMotDePasse(email);
+      resultat = 'Lien envoyé. Pense à regarder dans les spams.';
+    } on ErreurAuth catch (e) {
+      resultat = e.message;
+    }
+    messages.showSnackBar(SnackBar(content: Text(resultat)));
   }
 
   // Une action ou une page à ouvrir, dans une carte
@@ -117,6 +149,11 @@ class PageProfil extends StatelessWidget {
           'Modifier mon profil',
           () => Navigator.pushNamed(context, Routeur.routeModifierProfil),
         ),
+        _lien(
+          Icons.lock_reset,
+          'Changer mon mot de passe',
+          () => _changerMotDePasse(context, moi.email),
+        ),
         // Interrupteur clair / sombre
         Card(
           child: SwitchListTile(
@@ -141,10 +178,7 @@ class PageProfil extends StatelessWidget {
         OutlinedButton.icon(
           icon: const Icon(Icons.logout),
           label: const Text('Se déconnecter'),
-          onPressed: () async {
-            panier.clear(); // le prochain utilisateur part de zéro
-            await AuthService.instance.deconnexion();
-          },
+          onPressed: () => confirmerDeconnexion(context),
         ),
       ],
     );
