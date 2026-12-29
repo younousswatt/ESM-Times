@@ -102,18 +102,14 @@ void main() {
     expect(find.text('Wave'), findsOneWidget);
   });
 
-  testWidgets('l’historique filtre les commandes par statut', (tester) async {
+  testWidgets('un nouveau compte voit un historique vide', (tester) async {
     await tester.pumpWidget(appWith(const PageHistorique()));
+    await tester.pumpAndSettle();
 
     expect(find.text('Commandes précédentes'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('history-filter-Annulées')));
-    await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, -350));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('ESM-1017'), findsOneWidget);
-    expect(find.textContaining('ESM-1028'), findsNothing);
-    expect(find.textContaining('ESM-1023'), findsNothing);
+    expect(find.text('0'), findsWidgets);
+    expect(find.text('Aucune commande dans ton historique.'), findsOneWidget);
+    expect(find.textContaining('ESM-'), findsNothing);
   });
 
   testWidgets('le mode clair et sombre sont accessibles depuis l’en-tête', (
