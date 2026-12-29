@@ -138,7 +138,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Connexion internet indisponible.'), findsOneWidget);
-    expect(find.text('Beignets'), findsOneWidget);
+    expect(find.text('Beignets × 1'), findsOneWidget);
     expect(panier, hasLength(1));
   });
 
@@ -153,7 +153,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(PageSuivi), findsOneWidget);
-    expect(find.text('Beignets, Biscream'), findsOneWidget);
+    expect(find.text('Beignets × 1, Biscream × 1'), findsOneWidget);
     expect(find.text('350 F CFA'), findsOneWidget);
     expect(panier, isEmpty);
   });
