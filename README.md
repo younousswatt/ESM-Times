@@ -13,34 +13,39 @@ offres du campus, réserver avant la pause et suivre le retrait de leur commande
   étudiant, les commandes reçues pour le restaurateur.
 - Le mot de passe oublié se réinitialise par e-mail.
 
-### Profil (étudiant)
+### Profil
 
 - S’ouvre depuis l’icône en haut de l’écran et suit la fiche Firestore en temps
   réel. La session reste ouverte au redémarrage.
 - Modifie le nom et l’avatar, choisi parmi des emojis définis dans
   `lib/models/avatar.dart`. L’adresse e-mail n’est pas modifiable.
-- Donne accès au changement de mot de passe par e-mail, aux conditions
-  d’utilisation, à la page À propos et à la déconnexion.
-- Supprime le compte après vérification du mot de passe. Les commandes restent
-  dans le registre de la cafétéria.
+- Donne accès au changement de mot de passe par e-mail, au mode sombre, aux
+  conditions d’utilisation, à la page À propos et à la déconnexion.
+- Un étudiant peut supprimer son compte après vérification du mot de passe. Les
+  commandes restent dans le registre de la cafétéria.
 
 ### Espace restaurateur
 
-- Affiche les commandes de tous les étudiants en temps réel, les plus anciennes
-  à préparer en premier.
-- Filtres : à préparer, en préparation, prêtes, paiement en attente, terminées
-  du jour.
-- Fait avancer une commande (en préparation, prête, remise à l’étudiant) ou
-  l’annule après confirmation.
+Cinq sections, avec un menu en bas sur téléphone et sur le côté sur ordinateur :
 
-### Offres
+- **Accueil** : ouverture de la cafétéria, commandes à chaque étape, argent
+  encaissé du jour et paiements à vérifier.
+- **Commandes** : toutes les commandes en temps réel, les plus anciennes en
+  premier, avec recherche et filtres. Chacune avance (en préparation, prête,
+  remise) ou s’annule après confirmation.
+- **Menu** : ajout, modification et suppression des produits, prix, photo et
+  rupture de stock. Un bouton importe d’abord la carte de `api/produits.json`.
+- **Ventes** : argent encaissé aujourd’hui, sur 7 ou 30 jours, produits les plus
+  vendus, moyens de paiement et remboursements à vérifier.
+- **Cafétéria** : annonce aux étudiants, numéros Wave et Orange Money.
 
-- Affiche les formules du campus et permet de les filtrer par moment (`Tout`,
-  `Matin`, `Midi`).
-- Le bouton **Détails et validation** ouvre le récapitulatif de la formule :
-  articles, prix remisé et économie.
-- La validation demande un moyen de paiement : Wave, Orange Money ou paiement
-  sur place. Une commande validée est transmise à l’écran Suivi.
+### Offres et panier
+
+- Affiche le menu du restaurateur, ou la carte de `api/produits.json` tant
+  qu’il n’a pas créé le sien. Les produits épuisés sont masqués.
+- Filtre par catégorie, recherche un produit et l’ajoute au panier.
+- Le panier règle les quantités et propose Wave, Orange Money ou le paiement
+  sur place. Il est bloqué quand la cafétéria est fermée.
 
 ### Suivi
 
@@ -48,23 +53,24 @@ offres du campus, réserver avant la pause et suivre le retrait de leur commande
 - Affiche les commandes en cours et celles terminées dans la journée : numéro,
   articles, montant, moyen de paiement et étapes de retrait.
 - L’avancement change en temps réel quand le restaurateur traite la commande.
-- Les commandes Wave et Orange Money restent « à finaliser » : aucun paiement
-  n’est lancé ni débité tant que l’intégration des prestataires n’est pas faite.
+- Pour Wave et Orange Money, l’étudiant envoie l’argent au numéro affiché puis
+  saisit la référence du transfert. Le restaurateur vérifie et confirme.
+  L’application ne débite rien elle-même.
 - Le paiement sur place est indiqué comme payable au comptoir.
 
 ### Historique
 
 - Affiche les commandes précédentes, leur montant et leur statut.
 - Permet de filtrer les commandes récupérées et annulées.
-- Le résumé et les commandes affichées sont actuellement des données d’aperçu.
+- Affiche le nombre de commandes récupérées et le total dépensé.
 
 ## État actuel des intégrations
 
-Les comptes et les commandes sont dans Firebase (Auth et Firestore, projet
-`esm-times`) : ils sont conservés et partagés entre appareils. Les offres et les
-lignes de l’Historique restent des données locales de démonstration.
-`ApiServices.fetchData(url)` est un utilitaire générique et n’est pas encore
-relié aux pages Offres, Suivi et Historique.
+Les comptes, les commandes, le menu et les réglages de la cafétéria sont dans
+Firebase (Auth et Firestore, projet `esm-times`) : ils sont conservés et partagés
+entre appareils. Le paiement mobile est vérifié à la main par le restaurateur :
+le débit automatique demande un compte marchand Wave ou Orange Money et un
+serveur.
 
 Les prix et articles du catalogue d’exemple se trouvent dans
 [`api/produits.json`](./api/produits.json). La conception du contrat API, des
