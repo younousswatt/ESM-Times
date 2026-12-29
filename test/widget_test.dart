@@ -1,10 +1,10 @@
 import 'dart:convert';
 
-import 'package:esmtimes/components/en_tete_marque.dart';
 import 'package:esmtimes/models/panier.dart';
 import 'package:esmtimes/pages/page_offres.dart';
 import 'package:esmtimes/pages/page_historique.dart';
 import 'package:esmtimes/pages/page_suivi.dart';
+import 'package:esmtimes/pages/page_profil.dart';
 import 'package:esmtimes/utils/routeur.dart';
 import 'package:esmtimes/utils/theme_perso.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -180,9 +180,10 @@ void main() {
     expect(find.textContaining('ESM-'), findsNothing);
   });
 
-  testWidgets('le mode clair et sombre sont accessibles depuis l’en-tête', (
+  testWidgets('le mode sombre s’active depuis le profil', (
     tester,
   ) async {
+    await connecterEnTest();
     expect(ThemePerso.modeClair.scaffoldBackgroundColor, Colors.white);
     expect(ThemePerso.modeSombre.scaffoldBackgroundColor, Colors.black);
     // Le thème clair est celui du premier lancement.
@@ -195,15 +196,15 @@ void main() {
           theme: ThemePerso.modeClair,
           darkTheme: ThemePerso.modeSombre,
           themeMode: themeMode,
-          home: const Scaffold(body: EnTeteMarque()),
+          home: const PageProfil(),
         ),
       ),
     );
 
-    await tester.tap(find.byTooltip('Passer en mode sombre'));
+    await tester.scrollUntilVisible(find.text('Mode sombre'), 100);
+    await tester.tap(find.text('Mode sombre'));
     await tester.pumpAndSettle();
     expect(ThemePerso.modeSelection.value, ThemeMode.dark);
-    expect(find.byTooltip('Passer en mode clair'), findsOneWidget);
 
     ThemePerso.modeSelection.value = ThemeMode.light;
   });

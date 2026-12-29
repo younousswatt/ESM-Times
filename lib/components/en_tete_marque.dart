@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:esmtimes/utils/theme_perso.dart';
 import 'package:esmtimes/pages/page_profil.dart';
 
 class EnTeteMarque extends StatelessWidget {
@@ -67,20 +66,6 @@ class EnTeteMarque extends StatelessWidget {
             const SizedBox(width: 4),
           ],
           const BoutonProfil(),
-          IconButton(
-            tooltip: Theme.of(context).brightness == Brightness.dark
-                ? 'Passer en mode clair'
-                : 'Passer en mode sombre',
-            visualDensity: VisualDensity.compact,
-            onPressed: () =>
-                ThemePerso.basculerMode(Theme.of(context).brightness),
-            icon: Icon(
-              Theme.of(context).brightness == Brightness.dark
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
-            ),
-            color: colors.primary,
-          ),
         ],
       ),
     );
