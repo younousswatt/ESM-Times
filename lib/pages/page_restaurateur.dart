@@ -47,6 +47,54 @@ class _PageRestaurateurState extends State<PageRestaurateur> {
       .commandesRecues();
   _Filtre _filtre = _Filtre.aPreparer;
 
+  /// Commandes dont le changement de statut est en cours d'envoi.
+  final _envois = <String>{};
+
+  Future<void> _changerStatut(Commande commande, StatutCommande statut) async {
+    if (!_envois.add(commande.id)) return;
+    setState(() {});
+    String? erreur;
+    try {
+      await CommandeService.instance.changerStatut(commande, statut);
+    } on ErreurCommande catch (e) {
+      erreur = e.message;
+    }
+    if (!mounted) return;
+    setState(() => _envois.remove(commande.id));
+    if (erreur != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(erreur)));
+    }
+  }
+
+  Future<void> _annuler(Commande commande) async {
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Annuler la commande ?'),
+        content: Text(
+          '${commande.nomEtudiant} verra que sa commande '
+          '${commande.reference} est annulée. '
+          'Ce choix est définitif.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Garder'),
+          ),
+          FilledButton(
+            key: const Key('confirmer-annulation'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Annuler la commande'),
+          ),
+        ],
+      ),
+    );
+    if (confirme == true && mounted) {
+      await _changerStatut(commande, StatutCommande.annulee);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -57,7 +105,7 @@ class _PageRestaurateurState extends State<PageRestaurateur> {
       body: SafeArea(
         child: Column(
           children: [
-            const EnTeteMarque(badge: 'COMPTOIR'),
+            const EnTeteMarque(badge: 'RESTO'),
             Expanded(
               child: StreamBuilder<List<Commande>>(
                 stream: _commandes,
@@ -123,7 +171,12 @@ class _PageRestaurateurState extends State<PageRestaurateur> {
           Padding(
             key: ValueKey(commande.id),
             padding: const EdgeInsets.only(bottom: 12),
-            child: _CarteCommande(commande: commande),
+            child: _CarteCommande(
+              commande: commande,
+              enCours: _envois.contains(commande.id),
+              onAvancer: (statut) => _changerStatut(commande, statut),
+              onAnnuler: () => _annuler(commande),
+            ),
           ),
     ];
   }
@@ -134,7 +187,7 @@ class _PageRestaurateurState extends State<PageRestaurateur> {
 
     return ChoiceChip(
       key: Key('filtre-${filtre.name}'),
-      label: Text(nombre == 0 ? filtre.libelle : '${filtre.libelle} ($nombre)'),
+      label: Text('${filtre.libelle} ($nombre)'),
       selected: active,
       onSelected: (_) => setState(() => _filtre = filtre),
       showCheckmark: false,
@@ -183,9 +236,23 @@ class _AucuneCommande extends StatelessWidget {
 }
 
 class _CarteCommande extends StatelessWidget {
-  const _CarteCommande({required this.commande});
+  const _CarteCommande({
+    required this.commande,
+    required this.enCours,
+    required this.onAvancer,
+    required this.onAnnuler,
+  });
 
   final Commande commande;
+  final bool enCours;
+  final ValueChanged<StatutCommande> onAvancer;
+  final VoidCallback onAnnuler;
+
+  static String _action(StatutCommande suivant) => switch (suivant) {
+    StatutCommande.enPreparation => 'Commencer',
+    StatutCommande.prete => 'Marquer prête',
+    _ => 'Remise à l’étudiant',
+  };
 
   String get _reglement => commande.paiementMobile
       ? '${commande.modePaiement.libelle}, paiement à confirmer'
@@ -196,6 +263,7 @@ class _CarteCommande extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final textes = Theme.of(context).textTheme;
     final discret = textes.bodySmall?.copyWith(color: colors.onSurfaceVariant);
+    final suivant = commande.statut.suivant;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -249,6 +317,30 @@ class _CarteCommande extends StatelessWidget {
               ),
             ],
           ),
+          if (!commande.statut.estTerminee) ...[
+            const SizedBox(height: 12),
+            // Les boutons passent l'un sous l'autre si le texte est agrandi.
+            OverflowBar(
+              alignment: MainAxisAlignment.end,
+              overflowAlignment: OverflowBarAlignment.end,
+              spacing: 8,
+              children: [
+                if (commande.statut.estAnnulable)
+                  TextButton(
+                    key: Key('annuler-${commande.reference}'),
+                    onPressed: enCours ? null : onAnnuler,
+                    style: TextButton.styleFrom(foregroundColor: colors.error),
+                    child: const Text('Annuler'),
+                  ),
+                if (suivant != null)
+                  FilledButton(
+                    key: Key('avancer-${commande.reference}'),
+                    onPressed: enCours ? null : () => onAvancer(suivant),
+                    child: Text(_action(suivant)),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

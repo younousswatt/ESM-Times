@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:esmtimes/models/commande.dart';
 import 'package:esmtimes/pages/page_restaurateur.dart';
+import 'package:esmtimes/services/commande_service.dart';
 import 'package:esmtimes/utils/formats.dart';
 import 'package:esmtimes/utils/theme_perso.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
@@ -97,6 +99,69 @@ void main() {
       expect(find.textContaining('ESM-'), findsOneWidget, reason: filtre);
       expect(find.text(reference), findsOneWidget, reason: filtre);
     }
+  });
+
+  testWidgets('une commande avance jusqu’à sa remise', (tester) async {
+    final document = await ajouter('ESM-AAAAA', 'CONFIRMEE');
+    await ouvrir(tester);
+
+    for (final (filtre, bouton, statut) in [
+      ('aPreparer', 'Commencer', 'EN_PREPARATION'),
+      ('enPreparation', 'Marquer prête', 'PRETE'),
+      ('pretes', 'Remise à l’étudiant', 'RECUPEREE'),
+    ]) {
+      await filtrer(tester, filtre);
+      await tester.tap(find.text(bouton));
+      await tester.pumpAndSettle();
+      expect((await document.get())['statutCommande'], statut);
+      expect(find.text('ESM-AAAAA'), findsNothing, reason: filtre);
+    }
+
+    await filtrer(tester, 'terminees');
+    expect(find.text('Récupérée'), findsOneWidget);
+    expect(find.byType(FilledButton), findsNothing);
+  });
+
+  testWidgets('l’annulation demande une confirmation', (tester) async {
+    final document = await ajouter('ESM-AAAAA', 'CONFIRMEE');
+    await ouvrir(tester);
+
+    await tester.tap(find.byKey(const Key('annuler-ESM-AAAAA')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Garder'));
+    await tester.pumpAndSettle();
+    expect((await document.get())['statutCommande'], 'CONFIRMEE');
+
+    await tester.tap(find.byKey(const Key('annuler-ESM-AAAAA')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirmer-annulation')));
+    await tester.pumpAndSettle();
+    expect((await document.get())['statutCommande'], 'ANNULEE');
+  });
+
+  testWidgets('une commande impayée ne peut qu’être annulée', (tester) async {
+    await ajouter('ESM-WAVE', 'ATTENTE_PAIEMENT', mobile: true);
+    await ouvrir(tester);
+    await filtrer(tester, 'aPayer');
+
+    expect(find.byKey(const Key('avancer-ESM-WAVE')), findsNothing);
+    expect(find.byKey(const Key('annuler-ESM-WAVE')), findsOneWidget);
+  });
+
+  test('un changement fondé sur un ancien statut est refusé', () async {
+    final document = await ajouter('ESM-AAAAA', 'CONFIRMEE');
+    final affichee =
+        (await CommandeService.instance.commandesRecues().first).single;
+    await document.update({'statutCommande': 'ANNULEE'});
+
+    await expectLater(
+      CommandeService.instance.changerStatut(
+        affichee,
+        StatutCommande.enPreparation,
+      ),
+      throwsA(isA<ErreurCommande>()),
+    );
+    expect((await document.get())['statutCommande'], 'ANNULEE');
   });
 
   test('l’heure précise le jour quand ce n’est pas aujourd’hui', () {

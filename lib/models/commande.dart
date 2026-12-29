@@ -27,6 +27,18 @@ enum StatutCommande {
   final String libelle;
 
   bool get estTerminee => this == recuperee || this == annulee;
+
+  /// Étape suivante au comptoir, ou `null` s'il n'y en a pas. Les règles
+  /// Firestore n'acceptent que ces changements, plus l'annulation.
+  StatutCommande? get suivant => switch (this) {
+    confirmee => enPreparation,
+    enPreparation => prete,
+    prete => recuperee,
+    attentePaiement || recuperee || annulee => null,
+  };
+
+  bool get estAnnulable =>
+      this == attentePaiement || this == confirmee || this == enPreparation;
 }
 
 class Commande {

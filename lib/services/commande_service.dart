@@ -58,6 +58,26 @@ class CommandeService {
     return reference;
   }
 
+  /// Fait passer la commande à [statut], sauf si quelqu'un l'a modifiée depuis
+  /// son affichage.
+  Future<void> changerStatut(Commande commande, StatutCommande statut) async {
+    final document = _commandes.doc(commande.id);
+    final change = await _executer((transaction) async {
+      final actuel = await transaction.get(document);
+      if (actuel.data()?['statutCommande'] != commande.statut.code) {
+        return false;
+      }
+      transaction.update(document, {
+        'statutCommande': statut.code,
+        'misAJourLe': FieldValue.serverTimestamp(),
+      });
+      return true;
+    });
+    if (!change) {
+      throw const ErreurCommande('Cette commande vient d’être modifiée.');
+    }
+  }
+
   /// Commandes de l'étudiant en temps réel, la plus récente en premier.
   Stream<List<Commande>> commandesDe(String identifiantEtudiant) => _commandes
       .where('identifiantEtudiant', isEqualTo: identifiantEtudiant)
@@ -83,9 +103,9 @@ class CommandeService {
 
   /// Une transaction échoue hors ligne, alors qu'une écriture simple serait
   /// mise en attente et partirait plus tard, à l'insu de l'utilisateur.
-  Future<void> _executer(Future<void> Function(Transaction) action) async {
+  Future<T> _executer<T>(Future<T> Function(Transaction) action) async {
     try {
-      await _firestore.runTransaction(
+      return await _firestore.runTransaction(
         action,
         timeout: const Duration(seconds: 15),
       );

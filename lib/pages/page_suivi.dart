@@ -82,12 +82,27 @@ class _ContenuSuivi extends StatelessWidget {
           const Center(child: CircularProgressIndicator())
         else if (commandes.isEmpty)
           _AucuneCommande()
-        else
+        else ...[
           for (final commande in commandes)
             Padding(
               padding: const EdgeInsets.only(bottom: 28),
               child: _CommandeEnCours(commande: commande),
             ),
+          OutlinedButton.icon(
+            onPressed: () =>
+                Navigator.pushReplacementNamed(context, Routeur.routeOffres),
+            icon: const Icon(Icons.local_offer_outlined, size: 18),
+            label: const Text('Voir les offres du campus'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: colors.primary,
+              minimumSize: const Size.fromHeight(48),
+              side: BorderSide(color: colors.outlineVariant),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -318,21 +333,6 @@ class _CommandeEnCours extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        OutlinedButton.icon(
-          onPressed: () =>
-              Navigator.pushReplacementNamed(context, Routeur.routeOffres),
-          icon: const Icon(Icons.local_offer_outlined, size: 18),
-          label: const Text('Voir les offres du campus'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: colors.primary,
-            minimumSize: const Size.fromHeight(48),
-            side: BorderSide(color: colors.outlineVariant),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
           ),
         ),
       ],
