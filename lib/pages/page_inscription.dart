@@ -123,6 +123,13 @@ class _PageInscriptionState extends State<PageInscription> {
         ),
         const SizedBox(height: 10),
         TextButton(
+          onPressed: () => Navigator.pushNamed(context, Routeur.routeCgu),
+          child: const Text(
+            'En créant un compte, tu acceptes les conditions d’utilisation.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+        TextButton(
           onPressed: _enCours ? null : () => Navigator.maybePop(context),
           child: const Text('J’ai déjà un compte'),
         ),

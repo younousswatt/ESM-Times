@@ -48,6 +48,19 @@ class PageProfil extends StatelessWidget {
     );
   }
 
+  // Une action ou une page à ouvrir, dans une carte
+  Widget _lien(IconData icone, String titre, VoidCallback onTap) {
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        leading: Icon(icone),
+        title: Text(titre),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -99,15 +112,10 @@ class PageProfil extends StatelessWidget {
         const SizedBox(height: 16),
         _info(Icons.mail_outline, 'E-mail', moi.email),
         _info(Icons.school_outlined, 'Statut', 'Étudiant ESMT'),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.edit_outlined),
-            title: const Text('Modifier mon profil'),
-            subtitle: const Text('Nom et avatar'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () =>
-                Navigator.pushNamed(context, Routeur.routeModifierProfil),
-          ),
+        _lien(
+          Icons.edit_outlined,
+          'Modifier mon profil',
+          () => Navigator.pushNamed(context, Routeur.routeModifierProfil),
         ),
         // Interrupteur clair / sombre
         Card(
@@ -118,6 +126,16 @@ class PageProfil extends StatelessWidget {
             onChanged: (_) =>
                 ThemePerso.basculerMode(Theme.of(context).brightness),
           ),
+        ),
+        _lien(
+          Icons.description_outlined,
+          'Conditions d’utilisation',
+          () => Navigator.pushNamed(context, Routeur.routeCgu),
+        ),
+        _lien(
+          Icons.info_outline,
+          'À propos',
+          () => Navigator.pushNamed(context, Routeur.routeAPropos),
         ),
         const SizedBox(height: 20),
         OutlinedButton.icon(

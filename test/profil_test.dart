@@ -1,3 +1,4 @@
+import 'package:esmtimes/pages/page_a_propos.dart';
 import 'package:esmtimes/pages/page_profil.dart';
 import 'package:esmtimes/services/auth_service.dart';
 import 'package:esmtimes/utils/routeur.dart';
@@ -49,6 +50,21 @@ void main() {
     await AuthService.instance.modifierProfil(nom: 'Awa', avatar: null);
     await tester.pumpAndSettle();
     expect(find.text('A'), findsOneWidget);
+  });
+
+  testWidgets('les conditions et la page à propos s’ouvrent', (tester) async {
+    await connecterEnTest();
+    await ouvrir(tester, Routeur.routeProfil);
+
+    await tester.tap(find.text('Conditions d’utilisation'));
+    await tester.pumpAndSettle();
+    expect(find.text('5. Tes données'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('À propos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Version ${PageAPropos.version}'), findsOneWidget);
   });
 
   testWidgets('un nom vide est refusé', (tester) async {
