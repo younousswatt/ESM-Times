@@ -1,7 +1,7 @@
 import 'package:esmtimes/components/en_tete_marque.dart';
 import 'package:esmtimes/components/navbar.dart';
 import 'package:esmtimes/pages/page_panier.dart';
-import 'package:esmtimes/services/api_service.dart';
+import 'package:esmtimes/services/cafeteria_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:esmtimes/models/panier.dart';
 import 'package:esmtimes/utils/routeur.dart';
@@ -34,17 +34,17 @@ class _PageAccueilState extends State<PageAccueil> {
   Future<void> _chargerProduits() async {
     setState(() => _chargement = true);
 
-    final data = await ApiServices().fetchData(
-      'https://raw.githubusercontent.com/younousswatt/ESM-Times/main/api/produits.json',
-    );
+    final data = await CafeteriaService.instance.chargerMenu();
     if (!mounted) return;
 
     setState(() {
-      _produits = [
+      final menu = [
         if (data is List)
-          for (final p in data)
-            if (_vedettes.containsKey(p['nom'])) Map<String, dynamic>.from(p),
+          for (final p in data) Map<String, dynamic>.from(p),
       ];
+      final vedettes = menu.where((p) => _vedettes.containsKey(p['nom']));
+      // Si le restaurateur a changé la carte, montrer ses premiers produits.
+      _produits = (vedettes.isEmpty ? menu.take(4) : vedettes).toList();
       _chargement = false;
     });
   }
@@ -162,7 +162,7 @@ class _PageAccueilState extends State<PageAccueil> {
             style: _gras(textes.titleSmall),
           ),
           Text(
-            _vedettes[produit['nom']]!,
+            _vedettes[produit['nom']] ?? produit['categorie'] as String,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: textes.bodySmall?.copyWith(color: colors.onSurfaceVariant),

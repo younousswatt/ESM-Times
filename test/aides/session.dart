@@ -1,4 +1,5 @@
 import 'package:esmtimes/services/auth_service.dart';
+import 'package:esmtimes/services/cafeteria_service.dart';
 import 'package:esmtimes/services/commande_service.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
@@ -21,6 +22,7 @@ Future<FakeFirebaseFirestore> connecterEnTest({
     firestore: firestore,
   );
   CommandeService.instance = CommandeService(firestore: firestore);
+  CafeteriaService.instance = CafeteriaService(firestore: firestore);
   await AuthService.instance.restaurerSession();
   return firestore;
 }

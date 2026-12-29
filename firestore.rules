@@ -50,10 +50,44 @@ service cloud.firestore {
         ];
     }
 
+    // Réglages de la cafétéria : ouverture, annonce et numéros de paiement.
+    match /parametres/cafeteria {
+      allow get: if estConnecte();
+      allow create, update: if estRestaurateur() && reglagesValides(request.resource.data);
+    }
+
+    function reglagesValides(c) {
+      return c.keys().hasOnly(['ouverte', 'message', 'numeroWave', 'numeroOrangeMoney'])
+        && c.get('ouverte', true) is bool
+        && c.get('message', '') is string && c.get('message', '').size() <= 200
+        && c.get('numeroWave', '').matches('^[0-9+ ]{0,20}$')
+        && c.get('numeroOrangeMoney', '').matches('^[0-9+ ]{0,20}$');
+    }
+
+    function cafeteriaOuverte() {
+      let chemin = /databases/$(database)/documents/parametres/cafeteria;
+      return !exists(chemin) || get(chemin).data.get('ouverte', true);
+    }
+
+    match /produits/{identifiant} {
+      allow read: if estConnecte();
+      allow create, update: if estRestaurateur() && produitValide(request.resource.data);
+      allow delete: if estRestaurateur();
+    }
+
+    function produitValide(p) {
+      return p.keys().hasOnly(['nom', 'categorie', 'prix', 'image', 'disponible'])
+        && p.nom is string && p.nom.size() > 0 && p.nom.size() <= 60
+        && p.categorie in ['Pains', 'Viennoiseries', 'Boissons', 'Biscuits', 'Douceurs']
+        && p.prix is int && p.prix > 0 && p.prix <= 100000
+        && p.image is string && p.image.size() <= 100
+        && p.disponible is bool;
+    }
+
     match /commandes/{identifiant} {
       allow read: if estConnecte()
         && (resource.data.identifiantEtudiant == request.auth.uid || estRestaurateur());
-      allow create: if estConnecte() && commandeValide(request.resource.data);
+      allow create: if estConnecte() && cafeteriaOuverte() && commandeValide(request.resource.data);
       allow update: if estRestaurateur()
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['statutCommande', 'misAJourLe'])
